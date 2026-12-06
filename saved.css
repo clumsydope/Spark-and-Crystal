@@ -1,0 +1,19 @@
+/* ================================
+   SAVE INDICATOR
+   ================================ */
+.save-indicator {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--bottom-nav-height) + 10px);
+  z-index: 150;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+.save-indicator.visible {
+  opacity: 1;
+}

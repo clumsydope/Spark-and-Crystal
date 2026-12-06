@@ -1,0 +1,3 @@
+this is my attempt at recreating the incremental game armory and machine with pure html and css
+i want to avoid js but that was inevitable
+i am not trying to faithfully recreate every element, value, and balancing that would be copyright infringement

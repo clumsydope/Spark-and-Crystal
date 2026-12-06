@@ -1,6 +1,6 @@
 import {
   gameState,
-  saveState,
+  flushSave,
   formatAmount,
   playTone,
   emitGameEvent,
@@ -16,6 +16,7 @@ const RESEARCH_PROJECTS = [
     title: 'Worker Training',
     desc: 'Open the Armory barracks to induct workers and automate production lines.',
     unlockKey: 'armory',
+    actionLabel: 'Unlock Armory',
     cost: { heat: 10 },
     isVisible: () => gameState.unlocks.research,
     presetId: 'workerTrainingUnlock'
@@ -23,17 +24,19 @@ const RESEARCH_PROJECTS = [
   {
     id: 'station-assembly',
     title: 'Assembly Station',
-    desc: 'Construct assembly rails in the Machine to expand worker line capacity.',
+    desc: 'Construct assembly line, expand worker capacity.',
     unlockKey: 'station',
+    actionLabel: 'Unlock Station',
     cost: { heat: 25 },
     isVisible: () => gameState.unlocks.tank,
     presetId: 'stationUnlock'
   },
   {
     id: 'energy-cell',
-    title: 'Energy Cell',
-    desc: 'Install high-capacity condensers below Worker Training to condense Energy.',
+    title: 'Mobilization',
+    desc: 'Explore immediate area surrounding the machine',
     unlockKey: 'energy',
+    actionLabel: 'Unlock Adventure',
     cost: { heat: 100 },
     isVisible: () => gameState.unlocks.armory && gameState.unlocks.tank,
     presetId: 'energyUnlock'
@@ -41,17 +44,19 @@ const RESEARCH_PROJECTS = [
   {
     id: 'catalyst-fluid',
     title: 'Catalyst Fluid',
-    desc: 'Route coolant conduits for worker efficiency upgrades and Field Repair.',
+    desc: 'Reactivate coolant conduits for higher worker productivity',
     unlockKey: 'fluid',
-    cost: { heat: 50, station: 2 },
+    actionLabel: 'Increase Worker Efficiency',
+    cost: { heat: 500, tank: 50, station: 5 },
     isVisible: () => gameState.unlocks.station,
     presetId: 'fluidUnlock'
   },
   {
     id: 'equips-forge',
     title: 'Equips Forge',
-    desc: 'Decode salvaged Slag schematics to unlock the Equips tab inside Adventure.',
+    desc: 'Decode Slag schematics, Equip Item for fight.',
     unlockKey: 'equipsTab',
+    actionLabel: 'Unlock Equips',
     cost: { slagShard: 1 },
     isVisible: () => gameState.discoveredRare.slagShard || gameState.rare.slagShard > 0,
     presetId: 'equipsUnlock'
@@ -103,7 +108,7 @@ function purchaseResearch(project) {
   }
 
   playTone(720, 0.08, 0.028);
-  saveState();
+  flushSave();
   syncMachineUI();
   syncArmoryUI();
   syncResearchUI();
@@ -153,7 +158,7 @@ export function syncResearchUI() {
         body.innerHTML = `
           <div class="research-title-row">
             <span class="research-name">${project.title}</span>
-            <span class="research-cost tabular-nums">${formatResearchCost(project.cost)}</span>
+            <span class="research-action">${project.actionLabel}</span>
           </div>
           <p class="research-desc">${project.desc}</p>
         `;
@@ -162,7 +167,8 @@ export function syncResearchUI() {
         btn.type = 'button';
         btn.className = 'btn-primary';
         btn.dataset.researchBtn = project.id;
-        btn.textContent = `Unlock (${formatResearchCost(project.cost)})`;
+        btn.textContent = formatResearchCost(project.cost);
+        btn.setAttribute('aria-label', `${project.actionLabel}: ${formatResearchCost(project.cost)}`);
         btn.disabled = !canAffordResearch(project.cost);
         btn.addEventListener('click', () => purchaseResearch(project));
 

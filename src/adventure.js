@@ -1,6 +1,7 @@
 import {
   gameState,
   saveState,
+  flushSave,
   formatAmount,
   formatSeconds,
   playTone,
@@ -237,6 +238,7 @@ const fsOutcomeActionsEl = document.getElementById('fs-outcome-actions');
 const fsAgainBtn = document.getElementById('fs-again-btn');
 const fsExitBtn = document.getElementById('fs-exit-btn');
 const fsButtonGridEl = document.getElementById('fs-button-grid');
+const fsEnemyAttackLogEl = document.getElementById('fs-enemy-attack-log');
 const fsVictoryOverlayEl = document.getElementById('fs-victory-overlay');
 const fsVictoryMessageEl = document.getElementById('fs-victory-message');
 
@@ -316,7 +318,7 @@ function craftOrEquipGear(item) {
 
   checkProgressionUnlocks();
   playTone(680, 0.07, 0.025);
-  saveState();
+  flushSave();
   syncMachineUI();
   syncAdventureUI();
   emitGameEvent('combatStatsUpdated');
@@ -545,10 +547,29 @@ function pushCombatFeed(text, type = 'normal') {
   const li = document.createElement('li');
   li.className = type;
   li.textContent = text;
-  combatFeedEl.prepend(li);
-  while (combatFeedEl.children.length > 24) {
+  combatFeedEl.appendChild(li);
+  while (combatFeedEl.children.length > 2) {
     combatFeedEl.removeChild(combatFeedEl.lastChild);
   }
+}
+
+function setCombatStatus(text, type = 'normal') {
+  combat.statusText = text;
+  combat.statusTone = type;
+}
+
+function pushEnemyAttackLog(text) {
+  const li = document.createElement('li');
+  li.textContent = text;
+  fsEnemyAttackLogEl.appendChild(li);
+  while (fsEnemyAttackLogEl.children.length > 4) {
+    fsEnemyAttackLogEl.removeChild(fsEnemyAttackLogEl.firstChild);
+  }
+}
+
+function clearEncounterFeed() {
+  combatFeedEl.replaceChildren();
+  fsEnemyAttackLogEl.replaceChildren();
 }
 
 function isZoneUnlocked(zone) {
@@ -715,27 +736,27 @@ function executeActionSlot(slot, btn) {
     combat.enemyHp = Math.max(0, combat.enemyHp - dmg);
     combat.surgeCharge = Math.min(3, combat.surgeCharge + 1);
     playAudioElement(punchSound, 420, 0.05);
-    pushCombatFeed(`Bash hits ${combat.enemy.name} for ${dmg} damage.`);
+    setCombatStatus(`Bash hits ${combat.enemy.name} for ${dmg} damage.`);
   } else if (slot.id === 'weapon') {
     const dmg = Math.max(2, Math.round(stats.atk * 1.6) - combat.enemy.def);
     combat.enemyHp = Math.max(0, combat.enemyHp - dmg);
     combat.surgeCharge = Math.min(3, combat.surgeCharge + 1);
     playAudioElement(punchSound, 480, 0.06);
-    pushCombatFeed(`${stats.weaponName} strikes ${combat.enemy.name} for ${dmg} damage.`);
+    setCombatStatus(`${stats.weaponName} strikes ${combat.enemy.name} for ${dmg} damage.`);
   } else if (slot.id === 'surge') {
     if (combat.surgeCharge < 3) return;
     const dmg = Math.max(3, Math.round(stats.atk * 2.4));
     combat.surgeCharge = 0;
     combat.enemyHp = Math.max(0, combat.enemyHp - dmg);
     playAudioElement(punchSound, 640, 0.08);
-    pushCombatFeed(`Thermal Surge blasts ${combat.enemy.name} for ${dmg} piercing damage!`, 'loot');
+    setCombatStatus(`Thermal Surge blasts ${combat.enemy.name} for ${dmg} piercing damage!`, 'loot');
   } else if (slot.id === 'repair') {
     if (gameState.fluid < 1 || combat.playerHp >= combat.playerMaxHp) return;
     gameState.fluid = Math.max(0, gameState.fluid - 1);
     const heal = Math.round(combat.playerMaxHp * 0.45);
     combat.playerHp = Math.min(combat.playerMaxHp, combat.playerHp + heal);
     playTone(520, 0.06, 0.02);
-    pushCombatFeed(`Field Repair restores ${heal} HP.`, 'loot');
+    setCombatStatus(`Field Repair restores ${heal} HP.`, 'loot');
     saveState();
     syncMachineUI();
   }
@@ -767,6 +788,7 @@ function closeBattleScene() {
   combat.enemy = null;
   combat.cooldowns = {};
   combat.victoryText = '';
+  fsEnemyAttackLogEl.replaceChildren();
   setRetreatExpanded(false);
   if (fsEnemyAttackBar) fsEnemyAttackBar.style.width = '0%';
   if (fsVictoryOverlayEl) fsVictoryOverlayEl.classList.add('hidden');
@@ -780,11 +802,12 @@ function spawnEnemy() {
   if (!isZoneUnlocked(zone)) return;
 
   if (gameState.energy < zone.energyCost) {
-    pushCombatFeed(`Need ${zone.energyCost} Energy to enter ${zone.name}.`, 'warn');
+    setCombatStatus(`Need ${zone.energyCost} Energy to enter ${zone.name}.`, 'warn');
     syncAdventureUI();
     return;
   }
 
+  clearEncounterFeed();
   gameState.energy = Math.max(0, gameState.energy - zone.energyCost);
   saveState();
   syncMachineUI();
@@ -808,6 +831,8 @@ function spawnEnemy() {
   combat.cooldowns = {};
   combat.outcome = null;
   combat.victoryText = '';
+  combat.statusText = 'Encounter active.';
+  combat.statusTone = 'normal';
 
   combat.sceneOpen = true;
   combat.inBattle = true;
@@ -822,7 +847,7 @@ function spawnEnemy() {
   buildBattleGrid();
   battleSceneEl.classList.remove('hidden');
 
-  pushCombatFeed(`Spent ${zone.energyCost} Energy · Entered ${zone.name} — encountered ${template.name}.`);
+  pushCombatFeed(`Entering ${zone.name} (${zone.energyCost} Energy)`);
   startBattleLoop();
   syncAdventureUI();
 }
@@ -845,9 +870,9 @@ function endCombat(victory) {
 
     const itemsText = lootSummary.join(', ');
     combat.outcome = 'victory';
-    combat.victoryText = `Defeated ${combat.enemy.name} Received ${itemsText}`;
+    combat.victoryText = `Defeated ${combat.enemy.name}, Received ${itemsText}`;
     playAudioElement(enemyDeadSound, 760, 0.12);
-    pushCombatFeed(`Defeated ${combat.enemy.name}! Claimed ${itemsText}.`, 'loot');
+    pushCombatFeed(`Defeated ${combat.enemy.name}, Received ${itemsText}`, 'loot');
 
     if (gameState.clearedZones[zone.id] === 1) {
       logPreset(zone.id === 'deep-vault' ? 'deepVaultClear' : 'zoneFirstClear', {
@@ -856,9 +881,12 @@ function endCombat(victory) {
       });
     }
 
-    saveState();
+    flushSave();
   } else {
     combat.outcome = 'defeat';
+    if (combat.enemy) {
+      pushCombatFeed(`Fight with ${combat.enemy.name}Lost!`, 'warn');
+    }
     playTone(180, 0.14, 0.025);
   }
 
@@ -868,7 +896,8 @@ function endCombat(victory) {
 function retreatCombat() {
   if (!combat.sceneOpen) return;
   if (combat.inBattle) {
-    pushCombatFeed('Retreated safely back to the chamber.', 'warn');
+    setCombatStatus(`Retreated from ${combat.enemy?.name || 'the fight'}.`, 'warn');
+    pushCombatFeed(`Fight with ${combat.enemy.name}`, 'warn');
   }
   closeBattleScene();
 }
@@ -936,23 +965,21 @@ function startBattleLoop() {
         combat.nextEnemyAttackAt = now + combat.enemy.zoneIntervalMs;
 
         if (absorbed > 0 && hpDmg === 0) {
-          pushCombatFeed(
+          pushEnemyAttackLog(
             combat.playerArmorHp <= 0
-              ? `${combat.enemy.name} hits armor for ${Math.round(absorbed)} damage (Armor broken! ${(combat.armorRegenCooldownMs / 1000).toFixed(0)}s cooldown).`
-              : `${combat.enemy.name} hits armor for ${Math.round(absorbed)} damage.`,
-            'warn'
+              ? `${combat.enemy.name} hits armor for ${Math.round(absorbed)} damage (broken; ${(combat.armorRegenCooldownMs / 1000).toFixed(0)}s cooldown).`
+              : `${combat.enemy.name} hits armor for ${Math.round(absorbed)} damage.`
           );
         } else if (absorbed > 0 && hpDmg > 0) {
-          pushCombatFeed(
-            `${combat.enemy.name} shatters armor (${Math.round(absorbed)} absorbed, ${hpDmg} HP damage).`,
-            'warn'
+          pushEnemyAttackLog(
+            `${combat.enemy.name} hits (${Math.round(absorbed)} armor, ${hpDmg} HP damage).`
           );
         } else {
-          pushCombatFeed(`${combat.enemy.name} hits you for ${hpDmg} damage.`, 'warn');
+          pushEnemyAttackLog(`${combat.enemy.name} hits you for ${hpDmg} damage.`);
         }
 
         if (combat.playerHp <= 0) {
-          pushCombatFeed('Your suit buckles! Retreating to the chamber to recover.', 'warn');
+          setCombatStatus('Your suit buckles! Forced to retreat.', 'warn');
           logPreset('battleRetreat', { zone: getSelectedZone().name });
           endCombat(false);
           return;

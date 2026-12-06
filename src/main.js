@@ -1,25 +1,23 @@
-import { gameState, saveState, resetState } from './state.js';
+import { gameState, saveState } from './state.js';
 import {
   initChronicle,
   dismissDialog,
   isDialogOpen,
   markChronicleRead,
   renderChronicleLog,
-  updateChronicleTabBadge
+  logChronicle
 } from './chronicle.js';
 import {
   initMachine,
   syncMachineUI,
   triggerHeatGenerate,
-  triggerTankGenerate,
-  resetMachineRuntime
+  triggerTankGenerate
 } from './machine.js';
-import { initArmory, syncArmoryUI, resetArmoryRuntime } from './armory.js';
-import { initResearch, syncResearchUI, resetResearchRuntime } from './research.js';
+import { initArmory, syncArmoryUI } from './armory.js';
+import { initResearch, syncResearchUI } from './research.js';
 import {
   initAdventure,
   syncAdventureUI,
-  resetAdventureRuntime,
   isBattleSceneOpen
 } from './adventure.js';
 
@@ -30,10 +28,19 @@ const craftPanels = document.querySelectorAll('.craft-panel');
 const adventureTabButtons = document.querySelectorAll('[data-adventure-tab]');
 const adventurePanels = document.querySelectorAll('.adventure-panel');
 
-const resetSaveBtn = document.getElementById('reset-save-btn');
-const resetConfirmBar = document.getElementById('reset-confirm-bar');
-const resetConfirmYes = document.getElementById('reset-confirm-yes');
-const resetConfirmNo = document.getElementById('reset-confirm-no');
+const restartJourneyBtn = document.getElementById('restart-journey-btn');
+const saveIndicator = document.getElementById('save-indicator');
+let saveIndicatorTimer = null;
+
+document.addEventListener('gameSaved', () => {
+  saveIndicator.textContent = 'Saved';
+  saveIndicator.classList.add('visible');
+  if (saveIndicatorTimer !== null) clearTimeout(saveIndicatorTimer);
+  saveIndicatorTimer = setTimeout(() => {
+    saveIndicator.classList.remove('visible');
+    saveIndicatorTimer = null;
+  }, 2000);
+});
 
 function setBottomTab(targetId) {
   gameState.activeBottomTab = targetId;
@@ -120,30 +127,9 @@ function setupNavigation() {
   setBottomTab(initialBottom);
 }
 
-function setupResetControls() {
-  resetSaveBtn.addEventListener('click', () => {
-    resetSaveBtn.classList.add('hidden');
-    resetConfirmBar.classList.remove('hidden');
-  });
-
-  resetConfirmNo.addEventListener('click', () => {
-    resetConfirmBar.classList.add('hidden');
-    resetSaveBtn.classList.remove('hidden');
-  });
-
-  resetConfirmYes.addEventListener('click', () => {
-    resetConfirmBar.classList.add('hidden');
-    resetSaveBtn.classList.remove('hidden');
-    resetState();
-    resetMachineRuntime();
-    resetArmoryRuntime();
-    resetResearchRuntime();
-    resetAdventureRuntime();
-    setCraftTab('machine-tab');
-    setAdventureTab('adventure-stats-tab');
-    setBottomTab('craft-view');
-    updateChronicleTabBadge();
-    initChronicle();
+function setupRestartControl() {
+  restartJourneyBtn.addEventListener('click', () => {
+    logChronicle('Restart not available finish the game first', 'important');
   });
 }
 
@@ -183,5 +169,5 @@ initArmory();
 initResearch();
 initAdventure();
 setupNavigation();
-setupResetControls();
+setupRestartControl();
 setupKeyboardShortcuts();

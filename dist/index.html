@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ember &amp; Alloy</title>
+  <meta name="description" content="A pure HTML and CSS idle incremental crafting and battle adventure game with progressive discovery and story chronicle." />
+  <meta property="og:title" content="Ember &amp; Alloy" />
+  <meta property="og:description" content="A pure HTML and CSS idle incremental crafting and battle adventure game with progressive discovery and story chronicle." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script type="module" crossorigin src="/assets/index-DzUtxjxs.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-CyHg-K5b.css">
+</head>
+<body>
+  <!-- 30% Screen Height Bottom-Anchored Narrative Dialog Overlay -->
+  <div id="story-dialog-backdrop" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="story-dialog-message">
+    <div class="dialog-overlay">
+      <p id="story-dialog-message" class="dialog-message"></p>
+      <div class="dialog-actions">
+        <button type="button" id="story-dialog-continue" class="btn-primary">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <main class="app-workspace">
+      <!-- TAB 1 (Bottom): CRAFT (contains Title Header + Full-Width Top Tabs: Machine + Armory) -->
+      <section id="craft-view" class="bottom-view" aria-label="Craft Workspace">
+        <header class="top-bar">
+          <div class="top-bar-header">
+            <h1 class="top-bar-brand">Ember &amp; Alloy</h1>
+            <div class="top-bar-status">
+              <div id="rare-resource-strip" class="rare-strip hidden" aria-label="Rare Resources"></div>
+              <div id="worker-availability" class="worker-availability hidden" title="Idle / Total Workers">
+                <img src="/assets/aistudio/worker256_6df59a69.png" alt="Idle workers" />
+                <span id="worker-availability-count" class="tabular-nums">0 / 0</span>
+              </div>
+            </div>
+          </div>
+          <nav class="top-tabs" aria-label="Craft Sub-Pages">
+            <button type="button" class="top-tab-button active" data-craft-tab="machine-tab">Machine</button>
+            <button type="button" class="top-tab-button hidden" data-craft-tab="armory-tab">Armory</button>
+          </nav>
+        </header>
+
+        <!-- Sub-tab 1: Machine -->
+        <div id="machine-tab" class="craft-panel">
+          <!-- HEAT -->
+          <article class="production-group" data-resource="heat">
+            <div class="production-row">
+              <div class="resource-left">
+                <button type="button" class="resource-button" data-action="generate">Heat</button>
+                <div class="assign-worker-buttons hidden" data-worker-controls="heat">
+                  <div class="worker-assignment-controls">
+                    <button type="button" class="worker-assign-button" data-worker-action="remove" data-resource="heat" aria-label="Remove heat worker">-</button>
+                    <button type="button" class="worker-assign-button" data-worker-action="add" data-resource="heat" aria-label="Add heat worker">+</button>
+                  </div>
+                  <span class="worker-assign-count tabular-nums" data-worker-count="heat">0 / 5</span>
+                </div>
+              </div>
+              <div class="resource-main">
+                <div class="resource-header-row">
+                  <span class="resource-title">Heat Core</span>
+                  <span class="resource-rate tabular-nums" data-resource-rate="heat">Manual · 5.00s</span>
+                </div>
+                <div class="resource-bar-container">
+                  <div class="resource-bar" data-resource-bar="heat"></div>
+                  <span class="resource-count tabular-nums" data-resource-count="heat">0 / 10</span>
+                </div>
+                <div class="resource-loading-bar" data-loading-bar="heat"></div>
+              </div>
+              <div class="automation-section hidden" data-automation-slot="heat">
+                <button type="button" class="automation-button" data-automation-toggle="heat">Enable Automation</button>
+              </div>
+            </div>
+
+            <details class="resource-details hidden" data-resource-details="heat">
+              <summary>Heat Production Details</summary>
+              <div class="details-grid">
+                <div class="upgrade-row" data-upgrade-row="heat-speed">
+                  <button type="button" class="upgrade-btn" data-upgrade="speed" data-resource="heat" disabled>Job Speed</button>
+                  <span class="upgrade-label tabular-nums" data-upgrade-label="speed" data-resource="heat">Heat Generation: 5.00s · Upgrade needs: 1 Heat</span>
+                </div>
+                <div class="upgrade-row hidden" data-upgrade-row="heat-capacity">
+                  <button type="button" class="upgrade-btn" data-upgrade="capacity" data-resource="heat" disabled>Capacity</button>
+                  <span class="upgrade-label tabular-nums" data-upgrade-label="capacity" data-resource="heat">Maximum Heat Capacity: 10 · Upgrade needs: 10 Tank</span>
+                </div>
+                <div class="upgrade-row hidden" data-upgrade-row="heat-line">
+                  <button type="button" class="upgrade-btn" data-line-upgrade="heat" disabled>More Line</button>
+                  <span class="upgrade-label tabular-nums" data-line-label="heat">Worker cap: 5 · Upgrade needs: 0.5 Station</span>
+                </div>
+                <div class="upgrade-row hidden" data-upgrade-row="heat-efficiency">
+                  <button type="button" class="upgrade-btn" data-efficiency-upgrade="heat" disabled>Worker Efficiency</button>
+                  <span class="upgrade-label tabular-nums" data-efficiency-label="heat">Worker Contribution: 60.0% · Upgrade needs: 10 Fluid</span>
+                </div>
+                <div class="upgrade-row hidden" data-upgrade-row="heat-rare">
+                  <button type="button" class="upgrade-btn upgrade-btn-rare" data-rare-upgrade="heat-overclock" disabled>Core Overclock</button>
+                  <span class="upgrade-label tabular-nums" data-rare-label="heat-overclock">Heat Output: 1.00x · Rare upgrade needs: 3 Slag Shard</span>
+                </div>
+              </div>
+            </details>
+          </article>
+
+          <!-- TANK -->
+          <article class="production-group hidden" data-resource="tank">
+            <div class="production-row">
+              <div class="resource-left">
+                <button type="button" class="resource-button" data-action="generate">Tank</button>
+                <div class="assign-worker-buttons hidden" data-worker-controls="tank">
+                  <div class="worker-assignment-controls">
+                    <button type="button" class="worker-assign-button" data-worker-action="remove" data-resource="tank" aria-label="Remove tank worker">-</button>
+                    <button type="button" class="worker-assign-button" data-worker-action="add" data-resource="tank" aria-label="Add tank worker">+</button>
+                  </div>
+                  <span class="worker-assign-count tabular-nums" data-worker-count="tank">0 / 5</span>
+                </div>
+              </div>
+              <div class="resource-main">
+                <div class="resource-header-row">
+                  <span class="resource-title">Pressure Tank</span>
+                  <span class="resource-rate tabular-nums" data-resource-rate="tank">10 Heat · 10.00s</span>
+                </div>
+                <div class="resource-bar-container">
+                  <div class="resource-bar" data-resource-bar="tank"></div>
+                  <span class="resource-count tabular-nums" data-resource-count="tank">0 / 10</span>
+                </div>
+                <div class="resource-loading-bar" data-loading-bar="tank"></div>
+              </div>
+              <div class="automation-section hidden" data-automation-slot="tank">
+                <button type="button" class="automation-button" data-automation-toggle="tank">Enable Automation</button>
+              </div>
+            </div>
+
+            <details class="resource-details hidden" data-resource-details="tank">
+              <summary>Tank Production Details</summary>
+              <div class="details-grid">
+                <div class="upgrade-row" data-upgrade-row="tank-speed">
+                  <button type="button" class="upgrade-btn" data-upgrade="speed" data-resource="tank" disabled>Upgrade Speed</button>
+                  <span class="upgrade-label tabular-nums" data-upgrade-label="speed" data-resource="tank">Tank Generation: 10.00s · Upgrade needs: 5 Heat</span>
+                </div>
+                <div class="upgrade-row" data-upgrade-row="tank-capacity">
+                  <button type="button" class="upgrade-btn" data-upgrade="capacity" data-resource="tank" disabled>Capacity</button>
+                  <span class="upgrade-label tabular-nums" data-upgrade-label="capacity" data-resource="tank">Maximum Tank Capacity: 10 · Upgrade needs: 6 Tank</span>
+                </div>
+                <div class="upgrade-row hidden" data-upgrade-row="tank-line">
+                  <button type="button" class="upgrade-btn" data-line-upgrade="tank" disabled>More Line</button>
+                  <span class="upgrade-label tabular-nums" data-line-label="tank">Worker cap: 5 · Upgrade needs: 0.5 Station</span>
+                </div>
+                <div class="upgrade-row hidden" data-upgrade-row="tank-efficiency">
+                  <button type="button" class="upgrade-btn" data-efficiency-upgrade="tank" disabled>Worker Efficiency</button>
+                  <span class="upgrade-label tabular-nums" data-efficiency-label="tank">Worker Contribution: 60.0% · Upgrade needs: 10 Fluid</span>
+                </div>
+                <div class="upgrade-row hidden" data-upgrade-row="tank-rare">
+                  <button type="button" class="upgrade-btn upgrade-btn-rare" data-rare-upgrade="tank-compression" disabled>Alloy Shell</button>
+                  <span class="upgrade-label tabular-nums" data-rare-label="tank-compression">Tank Compression: +0% · Rare upgrade needs: 2 Void Alloy</span>
+                </div>
+              </div>
+            </details>
+          </article>
+
+          <!-- STATION -->
+          <article class="production-group hidden" data-resource="station">
+            <div class="production-row">
+              <div class="resource-left">
+                <button type="button" class="resource-button" data-action="generate" disabled>Station</button>
+                <div class="assign-worker-buttons hidden" data-worker-controls="station">
+                  <div class="worker-assignment-controls">
+                    <button type="button" class="worker-assign-button" data-worker-action="remove" data-resource="station" aria-label="Remove station worker">-</button>
+                    <button type="button" class="worker-assign-button" data-worker-action="add" data-resource="station" aria-label="Add station worker">+</button>
+                  </div>
+                  <span class="worker-assign-count tabular-nums" data-worker-count="station">0 / 5</span>
+                </div>
+              </div>
+              <div class="resource-main">
+                <div class="resource-header-row">
+                  <span class="resource-title">Assembly Station</span>
+                  <span class="resource-rate tabular-nums" data-resource-rate="station">25 Heat · 20.00s</span>
+                </div>
+                <div class="resource-bar-container">
+                  <div class="resource-bar" data-resource-bar="station"></div>
+                  <span class="resource-count tabular-nums" data-resource-count="station">0 / 5</span>
+                </div>
+                <div class="resource-loading-bar" data-loading-bar="station"></div>
+              </div>
+              <div class="automation-section hidden" data-automation-slot="station">
+                <button type="button" class="automation-button" data-automation-toggle="station">Enable Automation</button>
+              </div>
+            </div>
+
+            <details class="resource-details hidden" data-resource-details="station">
+              <summary>Station Production Details</summary>
+              <div class="details-grid">
+                <div class="upgrade-row" data-upgrade-row="station-speed">
+                  <button type="button" class="upgrade-btn" data-upgrade="speed" data-resource="station" disabled>Upgrade Speed</button>
+                  <span class="upgrade-label tabular-nums" data-upgrade-label="speed" data-resource="station">Station Generation: 20.00s · Upgrade needs: 5 Heat</span>
+                </div>
+                <div class="upgrade-row hidden" data-upgrade-row="station-line">
+                  <button type="button" class="upgrade-btn" data-line-upgrade="station" disabled>More Line</button>
+                  <span class="upgrade-label tabular-nums" data-line-label="station">Worker cap: 5 · Upgrade needs: 0.5 Station</span>
+                </div>
+                <div class="upgrade-row" data-upgrade-row="station-rare-capacity">
+                  <button type="button" class="upgrade-btn upgrade-btn-rare" data-rare-upgrade="station-capacity" disabled>Reinforce Bay</button>
+                  <span class="upgrade-label tabular-nums" data-rare-label="station-capacity">Maximum Stations: 5 · Rare upgrade needs: 4 Slag Shard</span>
+                </div>
+                <div class="upgrade-row hidden" data-upgrade-row="station-efficiency">
+                  <button type="button" class="upgrade-btn" data-efficiency-upgrade="station" disabled>Worker Efficiency</button>
+                  <span class="upgrade-label tabular-nums" data-efficiency-label="station">Worker Contribution: 60.0% · Upgrade needs: 10 Fluid</span>
+                </div>
+                <div class="upgrade-row hidden" data-upgrade-row="station-rare-overdrive">
+                  <button type="button" class="upgrade-btn upgrade-btn-rare" data-rare-upgrade="reactor-overdrive" disabled>Reactor Overdrive</button>
+                  <span class="upgrade-label tabular-nums" data-rare-label="reactor-overdrive">Global Machine Speed: 1.00x · Rare upgrade needs: 2 Aether Crystal</span>
+                </div>
+              </div>
+            </details>
+          </article>
+
+          <!-- FLUID -->
+          <article class="production-group hidden" data-resource="fluid">
+            <div class="production-row">
+              <div class="resource-left">
+                <button type="button" class="resource-button" data-action="generate" disabled>Fluid</button>
+                <div class="assign-worker-buttons hidden" data-worker-controls="fluid">
+                  <div class="worker-assignment-controls">
+                    <button type="button" class="worker-assign-button" data-worker-action="remove" data-resource="fluid" aria-label="Remove fluid worker">-</button>
+                    <button type="button" class="worker-assign-button" data-worker-action="add" data-resource="fluid" aria-label="Add fluid worker">+</button>
+                  </div>
+                  <span class="worker-assign-count tabular-nums" data-worker-count="fluid">0 / 5</span>
+                </div>
+              </div>
+              <div class="resource-main">
+                <div class="resource-header-row">
+                  <span class="resource-title">Catalyst Fluid</span>
+                  <span class="resource-rate tabular-nums" data-resource-rate="fluid">20 Heat · 30.00s</span>
+                </div>
+                <div class="resource-bar-container">
+                  <div class="resource-bar" data-resource-bar="fluid"></div>
+                  <span class="resource-count tabular-nums" data-resource-count="fluid">0 / 25</span>
+                </div>
+                <div class="resource-loading-bar" data-loading-bar="fluid"></div>
+              </div>
+              <div class="automation-section hidden" data-automation-slot="fluid">
+                <button type="button" class="automation-button" data-automation-toggle="fluid">Enable Automation</button>
+              </div>
+            </div>
+
+            <details class="resource-details hidden" data-resource-details="fluid">
+              <summary>Fluid Production Details</summary>
+              <div class="details-grid">
+                <div class="upgrade-row" data-upgrade-row="fluid-rare-speed">
+                  <button type="button" class="upgrade-btn upgrade-btn-rare" data-rare-upgrade="fluid-speed" disabled>Ember Catalyst</button>
+                  <span class="upgrade-label tabular-nums" data-rare-label="fluid-speed">Fluid Generation: 30.00s · Rare upgrade needs: 2 Ember Core</span>
+                </div>
+                <div class="upgrade-row" data-upgrade-row="fluid-rare-capacity">
+                  <button type="button" class="upgrade-btn upgrade-btn-rare" data-rare-upgrade="fluid-capacity" disabled>Crystal Reservoir</button>
+                  <span class="upgrade-label tabular-nums" data-rare-label="fluid-capacity">Maximum Fluid Capacity: 25 · Rare upgrade needs: 3 Ember Core</span>
+                </div>
+                <div class="upgrade-row hidden" data-upgrade-row="fluid-line">
+                  <button type="button" class="upgrade-btn" data-line-upgrade="fluid" disabled>More Line</button>
+                  <span class="upgrade-label tabular-nums" data-line-label="fluid">Worker cap: 5 · Upgrade needs: 0.5 Station</span>
+                </div>
+              </div>
+            </details>
+          </article>
+        </div>
+
+        <!-- Sub-tab 2: Armory -->
+        <div id="armory-tab" class="craft-panel hidden">
+          <div class="armory-layout">
+            <section class="armory-section">
+              <div class="section-heading">
+                <h2>Workforce Barracks</h2>
+                <p class="section-subtitle">Train workers to automate production lines across the Machine.</p>
+              </div>
+              <div class="worker-group">
+                <div class="left-section">
+                  <button type="button" class="worker-button" id="train-worker-btn" disabled>Train Worker</button>
+                  <span class="worker-cost-label tabular-nums" id="worker-cost-label">10 Heat · 25.0s</span>
+                </div>
+                <div class="right-section">
+                  <div class="worker-bar-container">
+                    <div class="worker-bar" id="worker-bar"></div>
+                    <span class="worker-count tabular-nums" id="worker-count">0 / 10</span>
+                  </div>
+                  <div class="worker-loading-bar hidden" id="worker-loading-bar"></div>
+                </div>
+              </div>
+
+              <div class="armory-rare-upgrades hidden" id="armory-rare-upgrades">
+                <div class="upgrade-row hidden" data-upgrade-row="armory-materials-cap">
+                  <button type="button" class="upgrade-btn" data-rare-upgrade="worker-materials-capacity" disabled>Expand Worker Cap</button>
+                  <span class="upgrade-label tabular-nums" data-rare-label="worker-materials-capacity">Total Worker Cap: 10 · Upgrade needs: 10 Materials</span>
+                </div>
+                <div class="upgrade-row hidden" data-upgrade-row="armory-bunks">
+                  <button type="button" class="upgrade-btn upgrade-btn-rare" data-rare-upgrade="worker-capacity" disabled>Expand Quarters</button>
+                  <span class="upgrade-label tabular-nums" data-rare-label="worker-capacity">Worker Capacity: 10 · Rare upgrade needs: 2 Void Alloy</span>
+                </div>
+                <div class="upgrade-row hidden" data-upgrade-row="armory-drill">
+                  <button type="button" class="upgrade-btn upgrade-btn-rare" data-rare-upgrade="worker-drill" disabled>Ember Training</button>
+                  <span class="upgrade-label tabular-nums" data-rare-label="worker-drill">Training Time: 25.0s · Rare upgrade needs: 2 Ember Core</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- ENERGY PRODUCTION (Below Worker Training) -->
+            <article class="production-group hidden" data-resource="energy">
+              <div class="production-row">
+                <div class="resource-left">
+                  <button type="button" class="resource-button" data-action="generate" disabled>Energy</button>
+                  <div class="assign-worker-buttons hidden" data-worker-controls="energy">
+                    <div class="worker-assignment-controls">
+                      <button type="button" class="worker-assign-button" data-worker-action="remove" data-resource="energy" aria-label="Remove energy worker">-</button>
+                      <button type="button" class="worker-assign-button" data-worker-action="add" data-resource="energy" aria-label="Add energy worker">+</button>
+                    </div>
+                    <span class="worker-assign-count tabular-nums" data-worker-count="energy">0 / 1</span>
+                  </div>
+                </div>
+                <div class="resource-main">
+                  <div class="resource-header-row">
+                    <span class="resource-title">Energy Cell</span>
+                    <span class="resource-rate tabular-nums" data-resource-rate="energy">10 Heat + 1 Tank · 60.00s</span>
+                  </div>
+                  <div class="resource-bar-container">
+                    <div class="resource-bar" data-resource-bar="energy"></div>
+                    <span class="resource-count tabular-nums" data-resource-count="energy">0 / 20</span>
+                  </div>
+                  <div class="resource-loading-bar" data-loading-bar="energy"></div>
+                </div>
+                <div class="automation-section hidden" data-automation-slot="energy">
+                  <button type="button" class="automation-button" data-automation-toggle="energy">Enable Automation</button>
+                </div>
+              </div>
+
+              <details class="resource-details" data-resource-details="energy">
+                <summary>Energy Production Details</summary>
+                <div class="details-grid">
+                  <div class="upgrade-row" data-upgrade-row="energy-speed">
+                    <button type="button" class="upgrade-btn" data-upgrade="speed" data-resource="energy" disabled>Upgrade Speed</button>
+                    <span class="upgrade-label tabular-nums" data-upgrade-label="speed" data-resource="energy">Energy Generation: 60.00s · Upgrade needs: 1000 Heat</span>
+                  </div>
+                </div>
+              </details>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2 (Bottom): RESEARCH -->
+      <section id="research-view" class="bottom-view hidden" aria-label="Research">
+        <header class="view-header">
+          <div class="view-header-title">
+            <h1>Research</h1>
+            <p>Commit gathered materials to unlock new chambers, energy systems, and field schematics.</p>
+          </div>
+          <div id="research-resources-bar" class="research-resources-bar tabular-nums"></div>
+        </header>
+
+        <div class="research-layout">
+          <div id="research-active-list" class="research-grid"></div>
+          <section id="research-completed-section" class="research-completed-section hidden">
+            <h2>Completed Research</h2>
+            <ul id="research-completed-list" class="research-completed-list"></ul>
+          </section>
+        </div>
+      </section>
+
+      <!-- TAB 3 (Bottom): ADVENTURE (Stats | Equips | Battle) -->
+      <section id="adventure-view" class="bottom-view hidden" aria-label="Adventure">
+        <header class="top-bar">
+          <div class="top-bar-header">
+            <h1 class="top-bar-brand">Adventure</h1>
+            <div class="top-bar-status">
+              <span id="adventure-energy-badge" class="adventure-energy-status tabular-nums">Energy: 0 / 20</span>
+              <div id="adventure-rare-wallet" class="rare-strip hidden" aria-label="Rare Resources"></div>
+            </div>
+          </div>
+          <nav class="top-tabs" aria-label="Adventure Sub-Pages">
+            <button type="button" class="top-tab-button active" data-adventure-tab="adventure-stats-tab">Stats</button>
+            <button type="button" class="top-tab-button hidden" data-adventure-tab="adventure-equips-tab">Equips</button>
+            <button type="button" class="top-tab-button" data-adventure-tab="adventure-battle-tab">Battle</button>
+          </nav>
+        </header>
+
+        <!-- Sub-tab 1: Stats -->
+        <div id="adventure-stats-tab" class="adventure-panel">
+          <div id="adventure-stats-content" class="stats-layout"></div>
+        </div>
+
+        <!-- Sub-tab 2: Equips (Moved Weapon & Armor Creation Here) -->
+        <div id="adventure-equips-tab" class="adventure-panel hidden">
+          <section class="armory-section">
+            <div class="section-heading">
+              <h2>Weapon &amp; Plating Forge</h2>
+              <p class="section-subtitle">Craft and equip weapons and plating to survive deeper sectors.</p>
+            </div>
+            <div class="armory-loadout-summary tabular-nums" id="armory-loadout-summary">
+              <span>Weapon: Bare Hands (+0 ATK)</span>
+              <span aria-hidden="true">·</span>
+              <span>Armor: Cloth Wrap (+0 DEF, +0 HP)</span>
+            </div>
+            <div class="equips-resources-bar tabular-nums" id="equips-resources-bar"></div>
+            <div id="armory-gear-list" class="gear-list"></div>
+          </section>
+        </div>
+
+        <!-- Sub-tab 3: Battle (Sector Selection & Readiness) -->
+        <div id="adventure-battle-tab" class="adventure-panel hidden">
+          <div class="battle-grid">
+            <aside class="battle-zones-panel">
+              <h2>Sectors</h2>
+              <div id="zone-list" class="zone-list"></div>
+            </aside>
+
+            <div class="battle-arena-panel">
+              <div class="arena-staging-header">
+                <div>
+                  <h2 id="staging-zone-title" class="staging-zone-title">01. Ash Corridors</h2>
+                  <p id="staging-zone-meta" class="staging-zone-meta tabular-nums">Costs 1 Energy per entry · Drops: Slag</p>
+                </div>
+                <button type="button" id="battle-engage-btn" class="btn-primary">Enter Sector (1 Energy)</button>
+              </div>
+
+              <div class="arena-combatants staging-summary">
+                <div class="combatant-card">
+                  <div class="combatant-header">
+                    <span class="combatant-name">Scavenger</span>
+                    <span class="combatant-stats tabular-nums" id="player-stats-label">ATK 6 · DEF 1</span>
+                  </div>
+                  <div class="hp-bar-track">
+                    <div class="hp-bar-fill player-hp-fill" id="player-hp-bar"></div>
+                    <span class="hp-bar-text tabular-nums" id="player-hp-text">HP: 50 / 50</span>
+                  </div>
+                  <div class="combatant-cooldown-row">
+                    <span class="cooldown-label tabular-nums" id="player-equip-text">Bare Hands · Cloth Wrap</span>
+                  </div>
+                </div>
+
+                <div class="combatant-card">
+                  <div class="combatant-header">
+                    <span class="combatant-name" id="enemy-name">Sector Threats</span>
+                    <span class="combatant-stats tabular-nums" id="enemy-stats-label">Energy: 1</span>
+                  </div>
+                  <p id="enemy-intent-text" class="staging-threat-desc">Entering starts a full-screen combat encounter using your equipped weapon and armor.</p>
+                  <div class="combatant-cooldown-row">
+                    <span class="cooldown-label tabular-nums" id="enemy-loot-text">Drops: Slag</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="combat-feed-container">
+                <div class="combat-feed-header">Encounter Feed</div>
+                <ul id="combat-feed" class="combat-feed" aria-live="polite"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3 (Bottom Right): CHRONICLE -->
+      <section id="chronicle-view" class="bottom-view hidden" aria-label="Story Chronicle">
+        <header class="view-header">
+          <div class="view-header-title">
+            <h1>Chronicle</h1>
+            <p>A record of every tremor, spark, and discovery in the dark.</p>
+          </div>
+          <div class="chronicle-controls">
+            <button type="button" id="restart-journey-btn" class="btn-secondary">Restart Journey</button>
+          </div>
+        </header>
+
+        <ol id="chronicle-log" class="chronicle-log" aria-live="polite"></ol>
+      </section>
+    </main>
+
+    <!-- BOTTOM TAB BAR: Tab 1 Craft | Tab 2 Research | Tab 3 Adventure | Tab 4 Chronicle (Rightmost) -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Primary Navigation">
+      <button type="button" class="bottom-tab active" data-bottom-tab="craft-view">Craft</button>
+      <button type="button" class="bottom-tab hidden" data-bottom-tab="research-view">Research</button>
+      <button type="button" class="bottom-tab hidden" data-bottom-tab="adventure-view">Adventure</button>
+      <button type="button" class="bottom-tab bottom-tab-chronicle" data-bottom-tab="chronicle-view">Chronicle</button>
+    </nav>
+    <span id="save-indicator" class="save-indicator" role="status" aria-live="polite"></span>
+  </div>
+
+  <!-- FULL-SCREEN BATTLE SCENE (Entered upon entering a sector) -->
+  <section id="battle-fullscreen-scene" class="battle-scene hidden" role="dialog" aria-modal="true" aria-label="Active Sector Battle">
+    <div class="top-container">
+      <div class="battle-scene-hud">
+        <div class="battle-hud-enemy">
+          <span id="fs-zone-name" class="battle-hud-sector">01. Ash Corridors</span>
+          <span id="fs-enemy-name" class="battle-hud-title">Rusted Sentinel</span>
+        </div>
+        <span id="fs-enemy-meta" class="battle-hud-meta tabular-nums">ATK 5 · DEF 0 · Attacks in 2.2s</span>
+      </div>
+
+      <div class="enemy-meters-wrap">
+        <div id="fs-enemy-hp-meter" class="top-rectangle" role="meter" aria-label="Target HP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100 HP">
+          <div id="fs-enemy-hp-fill" class="hp-fill" aria-hidden="true"></div>
+          <div class="hp-outline" aria-hidden="true"></div>
+          <span id="fs-enemy-hp-label" class="hp-label tabular-nums">28 / 28 HP</span>
+        </div>
+
+        <div class="enemy-attack-bar-track" aria-label="Enemy Attack Progress">
+          <div id="fs-enemy-attack-bar" class="enemy-attack-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="battle-scene-bottom-strip">
+        <div id="fs-combat-status" class="battle-scene-status tabular-nums">Encounter active.</div>
+        <div id="fs-outcome-actions" class="battle-outcome-actions hidden">
+          <button type="button" id="fs-again-btn" class="btn-primary">Fight Again (1 Energy)</button>
+          <button type="button" id="fs-exit-btn" class="btn-secondary">Return to Sectors</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-container" aria-label="Battle Controls and Player Status">
+      <div class="battle-bottom-player-bar">
+        <div class="battle-bottom-player-info">
+          <span class="battle-hud-title">Scavenger</span>
+          <span id="fs-player-gear" class="battle-hud-gear tabular-nums">Armor: Cloth Wrap · Weapon: Bare Hands</span>
+          <span id="fs-player-stats" class="battle-hud-meta tabular-nums">ATK 6 · DEF 1 · Surge 0/3</span>
+        </div>
+        <div class="fighter-meters-wrap">
+          <div id="fs-player-hp-meter" class="top-rectangle fighter-hp-meter" role="meter" aria-label="Fighter HP" aria-valuemin="0" aria-valuemax="50" aria-valuenow="50" aria-valuetext="50 / 50 HP">
+            <div id="fs-player-hp-bar" class="hp-fill fighter-hp-fill" aria-hidden="true"></div>
+            <div class="hp-outline fighter-hp-outline" aria-hidden="true"></div>
+            <span id="fs-player-hp-text" class="hp-label tabular-nums">50 / 50 HP</span>
+          </div>
+
+          <div id="fs-player-armor-meter" class="top-rectangle fighter-armor-meter is-empty" role="meter" aria-label="Fighter Armor HP" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0 / 0 Armor">
+            <div id="fs-player-armor-bar" class="hp-fill fighter-armor-fill" aria-hidden="true"></div>
+            <div class="hp-outline fighter-armor-outline" aria-hidden="true"></div>
+            <span id="fs-player-armor-text" class="hp-label tabular-nums">0 / 0 Armor · No Armor</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="fs-button-grid" class="button-grid"></div>
+      <ul id="fs-enemy-attack-log" class="enemy-attack-log" aria-label="Enemy attack log" aria-live="polite"></ul>
+    </div>
+
+    <!-- Collapsible Bottom-Right Retreat Control -->
+    <div id="battle-retreat-dock" class="battle-retreat-dock">
+      <button type="button" id="battle-retreat-btn" class="battle-retreat-action" aria-hidden="true" tabindex="-1">Retreat</button>
+      <button type="button" id="battle-retreat-toggle" class="battle-retreat-toggle" aria-expanded="false" aria-controls="battle-retreat-btn" title="Toggle Retreat">◀</button>
+    </div>
+
+    <!-- Full-Screen Battle Won Overlay (Dismisses on click anywhere) -->
+    <div id="fs-victory-overlay" class="battle-victory-overlay hidden" role="button" tabindex="0" aria-label="Battle Won, click anywhere to return to Adventure">
+      <div class="battle-victory-content">
+        <h2 class="battle-victory-title">Battle Won</h2>
+        <p id="fs-victory-message" class="battle-victory-message tabular-nums"></p>
+        <span class="battle-victory-hint">Click anywhere to return to Adventure</span>
+      </div>
+    </div>
+  </section>
+
+  <audio id="punch-sound" src="/assets/aistudio/punch_fad4a29d.mp3" preload="auto"></audio>
+  <audio id="enemy-dead-sound" src="/assets/aistudio/enemydead_0a01aabb.mp3" preload="auto"></audio>
+
+</body>
+</html>

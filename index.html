@@ -465,12 +465,7 @@
             <p>A record of every tremor, spark, and discovery in the dark.</p>
           </div>
           <div class="chronicle-controls">
-            <button type="button" id="reset-save-btn" class="btn-secondary">Restart Journey</button>
-            <div id="reset-confirm-bar" class="reset-confirm hidden">
-              <span>Erase all progress and begin anew?</span>
-              <button type="button" id="reset-confirm-yes" class="btn-danger">Confirm Reset</button>
-              <button type="button" id="reset-confirm-no" class="btn-secondary">Cancel</button>
-            </div>
+            <button type="button" id="restart-journey-btn" class="btn-secondary">Restart Journey</button>
           </div>
         </header>
 
@@ -485,6 +480,7 @@
       <button type="button" class="bottom-tab hidden" data-bottom-tab="adventure-view">Adventure</button>
       <button type="button" class="bottom-tab bottom-tab-chronicle" data-bottom-tab="chronicle-view">Chronicle</button>
     </nav>
+    <span id="save-indicator" class="save-indicator" role="status" aria-live="polite"></span>
   </div>
 
   <!-- FULL-SCREEN BATTLE SCENE (Entered upon entering a sector) -->
@@ -542,6 +538,7 @@
       </div>
 
       <div id="fs-button-grid" class="button-grid"></div>
+      <ul id="fs-enemy-attack-log" class="enemy-attack-log" aria-label="Enemy attack log" aria-live="polite"></ul>
     </div>
 
     <!-- Collapsible Bottom-Right Retreat Control -->

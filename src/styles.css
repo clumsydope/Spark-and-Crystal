@@ -134,7 +134,7 @@ summary:focus-visible {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .app-workspace {
@@ -169,6 +169,23 @@ summary:focus-visible {
   gap: 6px;
   z-index: 200;
   padding: 0 24px;
+}
+
+.save-indicator {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--bottom-nav-height) + 10px);
+  z-index: 150;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+.save-indicator.visible {
+  opacity: 1;
 }
 
 .bottom-tab {
@@ -213,11 +230,15 @@ summary:focus-visible {
    TOP BAR (TITLE + FULL-WIDTH CRAFT SUB-TABS)
    ================================ */
 .top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 14px;
   margin-bottom: 24px;
+  background-color: var(--bg-canvas);
 }
 
 .top-bar-header {
@@ -888,9 +909,11 @@ button:disabled {
   color: var(--text-primary);
 }
 
-.research-cost {
+.research-action {
   font-size: 12px;
-  color: var(--accent-rare);
+  color: var(--accent-energy);
+  text-align: right;
+  white-space: nowrap;
 }
 
 .research-desc {
@@ -1038,6 +1061,9 @@ button:disabled {
 }
 
 .view-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -1046,6 +1072,7 @@ button:disabled {
   padding-bottom: 16px;
   margin-bottom: 24px;
   border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
 }
 
 .view-header-title h1 {
@@ -1262,8 +1289,8 @@ button:disabled {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 170px;
-  overflow-y: auto;
+  max-height: 40px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1508,6 +1535,7 @@ button:disabled {
 }
 
 .grid-container {
+  position: relative;
   height: 50vh;
   min-height: 0;
   display: flex;
@@ -1515,9 +1543,37 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 18px;
+  padding: 10px 18px 38px;
   overflow: hidden;
   background: #F77A52;
+}
+
+.enemy-attack-log {
+  position: fixed;
+  z-index: 530;
+  left: 12px;
+  right: 84px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 36px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  color: rgba(255, 255, 255, 0.82);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1.25;
+  text-align: center;
+  pointer-events: none;
+}
+
+.enemy-attack-log li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .battle-bottom-player-bar {
@@ -1789,14 +1845,6 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.reset-confirm {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--text-secondary);
 }
 
 .chronicle-log {

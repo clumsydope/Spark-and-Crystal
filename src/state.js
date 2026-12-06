@@ -231,18 +231,54 @@ export function loadState() {
   }
 }
 
-export function saveState() {
+const SAVE_THROTTLE = 180000;
+
+let saveTimerId = null;
+let saveDirty = false;
+
+function writeSave() {
+  saveTimerId = null;
+  if (!saveDirty) return;
+  saveDirty = false;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(gameState));
+    document.dispatchEvent(new CustomEvent('gameSaved'));
   } catch {
     // Ignore storage quota errors
+    saveDirty = true;
   }
 }
 
-export function resetState() {
-  gameState = createInitialState();
-  saveState();
+export function saveState() {
+  saveDirty = true;
+  if (saveTimerId === null) {
+    saveTimerId = setTimeout(writeSave, SAVE_THROTTLE);
+  }
 }
+
+export function flushSave() {
+  if (saveTimerId !== null) {
+    clearTimeout(saveTimerId);
+    saveTimerId = null;
+  }
+  saveDirty = true;
+  writeSave();
+}
+
+export function resetState() {
+  if (saveTimerId !== null) {
+    clearTimeout(saveTimerId);
+    saveTimerId = null;
+  }
+  saveDirty = false;
+  gameState = createInitialState();
+  flushSave();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushSave();
+});
+window.addEventListener('pagehide', flushSave);
 
 export function formatAmount(value) {
   const rounded = Math.round(value * 100) / 100;
