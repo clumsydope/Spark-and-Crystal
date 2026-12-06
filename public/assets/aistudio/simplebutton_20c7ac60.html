@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simple Button</title>
+  <link rel="stylesheet" href="simplebutton.css">
+  <script src="simplebutton.js" defer></script>
+</head>
+<body>
+  <div class="top-container">
+    <div class="top-rectangle" role="meter" aria-label="Target HP" aria-valuemin="0" aria-valuemax="600" aria-valuenow="600" aria-valuetext="600 HP">
+      <div class="hp-fill" aria-hidden="true"></div>
+      <div class="hp-outline" aria-hidden="true"></div>
+      <span class="hp-label">600 HP</span>
+    </div>
+  </div>
+  <main class="grid-container" aria-label="Button grid">
+    <div class="button-grid">
+      <button class="action" type="button" data-shortcut="Numpad4" aria-label="Bash, Numpad 4">
+        <span class="water" aria-hidden="true"></span>
+        <span class="button-label">Bash</span>
+      </button>
+      <button class="action" type="button" data-shortcut="Numpad5" aria-label="Bash, Numpad 5">
+        <span class="water" aria-hidden="true"></span>
+        <span class="button-label">Bash</span>
+      </button>
+      <button class="action" type="button" data-shortcut="Numpad6" aria-label="Bash, Numpad 6">
+        <span class="water" aria-hidden="true"></span>
+        <span class="button-label">Bash</span>
+      </button>
+      <button class="action" type="button" data-shortcut="Numpad1" aria-label="Bash, Numpad 1">
+        <span class="water" aria-hidden="true"></span>
+        <span class="button-label">Bash</span>
+      </button>
+      <button class="action" type="button" data-shortcut="Numpad2" aria-label="Bash, Numpad 2">
+        <span class="water" aria-hidden="true"></span>
+        <span class="button-label">Bash</span>
+      </button>
+      <button class="action" type="button" data-shortcut="Numpad3" aria-label="Bash, Numpad 3">
+        <span class="water" aria-hidden="true"></span>
+        <span class="button-label">Bash</span>
+      </button>
+    </div>
+  </main>
+  <audio id="punch-sound" src="punch.mp3" preload="auto"></audio>
+  <audio id="enemy-dead-sound" src="enemydead.mp3" preload="auto"></audio>
+</body>
+</html>

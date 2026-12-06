@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clicker</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="tabs">
+        <button type="button" class="tab-button active" data-tab="machine-tab">Machine</button>
+        <button type="button" class="tab-button hidden" data-tab="armory-tab">Armory</button>
+    </div>
+
+    <div id="machine-tab" class="tab-content">
+        <div class="production-group" data-resource="heat">
+            <div class="resource-left">
+                <button type="button" class="resource-button" data-action="generate">Heat</button>
+                <div class="assign-worker-buttons hidden" data-worker-controls="heat">
+                    <div class="worker-assignment-controls">
+                        <button type="button" class="worker-assign-button" data-worker-action="add" data-resource="heat">+</button>
+                        <button type="button" class="worker-assign-button" data-worker-action="remove" data-resource="heat">-</button>
+                    </div>
+                    <span class="worker-assign-count" data-worker-count="heat">0 / 5</span>
+                </div>
+            </div>
+            <div class="resource-main">
+                <div class="resource-bar-container">
+                    <div class="resource-bar" data-resource-bar="heat"></div>
+                    <span class="resource-count" data-resource-count="heat">0</span>
+                </div>
+                <div class="resource-loading-bar" data-loading-bar="heat"></div>
+            </div>
+        </div>
+        <details class="resource-details" data-resource-details="heat">
+            <summary>Heat Production Details</summary>
+            <div class="details-grid">
+                <button type="button" data-upgrade="speed" data-resource="heat" disabled>Job Speed</button>
+                <span data-upgrade-label="speed" data-resource="heat">Heat Generation: 5.00s<br>Upgrade Needs: 1</span>
+                <button type="button" data-upgrade="capacity" data-resource="heat" disabled>Capacity</button>
+                <span data-upgrade-label="capacity" data-resource="heat">Maximum Heat Capacity: 10<br>Upgrade needs: 10 Tank</span>
+                <button type="button" data-line-upgrade="heat" disabled>More Line</button>
+                <span data-line-label="heat">Worker cap: 5<br>Upgrade needs: 0.5 Station</span>
+                <button type="button" data-efficiency-upgrade="heat" disabled>Worker Efficiency</button>
+                <span data-efficiency-label="heat">Worker Contribution: 60%<br>Upgrade needs: 10 Fluid</span>
+            </div>
+        </details>
+
+        <div class="production-group hidden" data-resource="tank">
+            <div class="resource-left">
+                <button type="button" class="resource-button" data-action="generate">Tank</button>
+                <div class="assign-worker-buttons hidden" data-worker-controls="tank">
+                    <div class="worker-assignment-controls">
+                        <button type="button" class="worker-assign-button" data-worker-action="add" data-resource="tank">+</button>
+                        <button type="button" class="worker-assign-button" data-worker-action="remove" data-resource="tank">-</button>
+                    </div>
+                    <span class="worker-assign-count" data-worker-count="tank">0 / 0</span>
+                </div>
+            </div>
+            <div class="resource-main">
+                <div class="resource-bar-container">
+                    <div class="resource-bar" data-resource-bar="tank"></div>
+                    <span class="resource-count" data-resource-count="tank">0</span>
+                </div>
+                <div class="resource-loading-bar" data-loading-bar="tank"></div>
+            </div>
+        </div>
+        <details class="resource-details hidden" data-resource-details="tank">
+            <summary>Tank Production Details</summary>
+            <div class="details-grid">
+                <button type="button" data-upgrade="speed" data-resource="tank" disabled>Upgrade Speed</button>
+                <span data-upgrade-label="speed" data-resource="tank">Tank generation: 10.00s<br>Upgrade needs: 5</span>
+                <button type="button" data-upgrade="capacity" data-resource="tank" disabled>Capacity</button>
+                <span data-upgrade-label="capacity" data-resource="tank">Maximum Tank Capacity: 10<br>Upgrade needs: 6 Tank</span>
+                <button type="button" data-line-upgrade="tank" disabled>More Line</button>
+                <span data-line-label="tank">Worker cap: 5<br>Upgrade needs: 0.5 Station</span>
+            </div>
+        </details>
+
+        <div class="production-group hidden" data-resource="station">
+            <div class="resource-left">
+                <button type="button" class="resource-button" data-action="generate" disabled>Station</button>
+            </div>
+            <div class="resource-main">
+                <div class="resource-bar-container">
+                    <div class="resource-bar" data-resource-bar="station"></div>
+                    <span class="resource-count" data-resource-count="station">0</span>
+                </div>
+                <div class="resource-loading-bar" data-loading-bar="station"></div>
+            </div>
+        </div>
+        <details class="resource-details hidden" data-resource-details="station">
+            <summary>Station Production Details</summary>
+            <div class="details-grid">
+                <button type="button" data-upgrade="speed" data-resource="station" disabled>Upgrade Speed</button>
+                <span data-upgrade-label="speed" data-resource="station">Station generation: 20.00s<br>Upgrade needs: 5</span>
+                <button type="button" data-upgrade="capacity" data-resource="station" disabled>Capacity</button>
+                <span data-upgrade-label="capacity" data-resource="station">Maximum Stations: 5<br>Upgrade needs: Not available yet</span>
+                <button type="button" data-line-upgrade="station" disabled>More Line</button>
+                <span data-line-label="station">Worker cap: 5<br>Upgrade needs: 0.5 Station</span>
+                <button type="button" data-efficiency-upgrade="station" disabled>Worker Efficiency</button>
+                <span data-efficiency-label="station">Worker Contribution: 60%<br>Upgrade needs: 10 Fluid</span>
+            </div>
+        </details>
+
+        <div class="production-group hidden" data-resource="fluid">
+            <div class="resource-left">
+                <button type="button" class="resource-button" data-action="generate" disabled>Fluid</button>
+                <div class="assign-worker-buttons hidden" data-worker-controls="fluid">
+                    <div class="worker-assignment-controls">
+                        <button type="button" class="worker-assign-button" data-worker-action="add" data-resource="fluid">+</button>
+                        <button type="button" class="worker-assign-button" data-worker-action="remove" data-resource="fluid">-</button>
+                    </div>
+                    <span class="worker-assign-count" data-worker-count="fluid">0 / 5</span>
+                </div>
+            </div>
+            <div class="resource-main">
+                <div class="resource-bar-container">
+                    <div class="resource-bar" data-resource-bar="fluid"></div>
+                    <span class="resource-count" data-resource-count="fluid">0</span>
+                </div>
+                <div class="resource-loading-bar" data-loading-bar="fluid"></div>
+            </div>
+        </div>
+        <details class="resource-details hidden" data-resource-details="fluid">
+            <summary>Fluid Production Details</summary>
+            <div class="details-grid">
+                <button type="button" data-upgrade="speed" data-resource="fluid" disabled>Upgrade Fluid Speed</button>
+                <span data-upgrade-label="speed" data-resource="fluid">Fluid generation: 30.00s<br>Upgrade needs: Not available yet</span>
+                <button type="button" data-upgrade="capacity" data-resource="fluid" disabled>Upgrade Fluid Capacity</button>
+                <span data-upgrade-label="capacity" data-resource="fluid">Fluid capacity: Not available yet</span>
+                <button type="button" data-line-upgrade="fluid" disabled>More Line</button>
+                <span data-line-label="fluid">Worker cap: 5<br>Upgrade needs: 0.5 Station</span>
+            </div>
+        </details>
+    </div>
+
+    <div id="armory-tab" class="tab-content hidden">
+        <div class="armory-group">
+            <h2>Armory</h2>
+            <p>Welcome to the Armory! Unlock and upgrade weapons here.</p>
+            <div class="worker-group">
+                <div class="left-section">
+                    <button type="button" class="worker-button" disabled>Train Worker</button>
+                    <span class="worker-cost-label">10 Heat</span>
+                </div>
+                <div class="right-section">
+                    <div class="worker-bar-container">
+                        <div class="worker-bar"></div>
+                        <span class="worker-count">0</span>
+                    </div>
+                    <div class="worker-loading-bar hidden"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script src="armory%20script.js"></script>
+</body>
+</html>

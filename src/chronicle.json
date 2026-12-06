@@ -1,0 +1,102 @@
+{
+  "important": [
+    {
+      "id": "awake",
+      "text": "you awake to faint constant humming sound, you walk towards it"
+    },
+    {
+      "id": "machineWarm",
+      "text": "the machine is warm"
+    },
+    {
+      "id": "adventureUnlock",
+      "text": "Your first Energy cell hums to life. Beyond the Armory, the Adventure corridors unseal."
+    },
+    {
+      "id": "deepVaultClear",
+      "text": "Cleared your first encounter in {zone}, claiming {loot}."
+    }
+  ],
+  "normal": [
+    {
+      "id": "tankUnlock",
+      "text": "Thermal pressure reaches threshold. Pressure Tank fabrication chambers unseal."
+    },
+    {
+      "id": "workerTrainingUnlock",
+      "text": "Research complete. The Armory gate unseals for Workforce training."
+    },
+    {
+      "id": "energyUnlock",
+      "text": "Research complete. A capacitor rack inside the Armory flickers online for Energy cells."
+    },
+    {
+      "id": "equipsUnlock",
+      "text": "Slag Shards reveal combat schematics. The Equips forge is now open inside Adventure."
+    },
+    {
+      "id": "stationUnlock",
+      "text": "Heavy assembly rails emerge from the floor. Stations can now expand worker capacity."
+    },
+    {
+      "id": "fluidUnlock",
+      "text": "Coolant conduits hiss with green catalyst. Fluid synthesis is now online."
+    },
+    {
+      "id": "rareDiscovery",
+      "text": "Recovered your first {resource} from the ruins. Strange sockets inside the Machine can now be retrofitted."
+    },
+    {
+      "id": "materialsDiscovery",
+      "text": "Salvaged usable Materials from fallen sector machines. Use them in the Armory to expand total worker capacity."
+    },
+    {
+      "id": "heatOverclock",
+      "text": "Slag Shards fused into the Heat Core. Output intensifies beyond standard limits."
+    },
+    {
+      "id": "tankCompression",
+      "text": "Void Alloy plating reinforces the pressure tanks, deepening storage capacity."
+    },
+    {
+      "id": "stationCapacity",
+      "text": "Slag-braced girders expand the Assembly Station bay."
+    },
+    {
+      "id": "reactorOverdrive",
+      "text": "Aether Crystals resonate across the reactor. All Machine cycles accelerate."
+    },
+    {
+      "id": "fluidSpeed",
+      "text": "Ember Cores superheat the catalyst vat, cutting Fluid synthesis time."
+    },
+    {
+      "id": "fluidCapacity",
+      "text": "Ember-tempered reservoirs expand Fluid containment."
+    },
+    {
+      "id": "gearForged",
+      "text": "Forged {gear} in the Equips forge."
+    },
+    {
+      "id": "firstWorker",
+      "text": "Your first worker steps into the light. Automation controls are now active on production lines."
+    },
+    {
+      "id": "workerCapacity",
+      "text": "Void Alloy bulkheads expand the Workforce Barracks."
+    },
+    {
+      "id": "workerDrill",
+      "text": "Ember Core training drills accelerate worker induction."
+    },
+    {
+      "id": "zoneFirstClear",
+      "text": "Cleared your first encounter in {zone}, claiming {loot}."
+    },
+    {
+      "id": "battleRetreat",
+      "text": "Forced back from {zone}. Forge stronger gear in the Equips tab."
+    }
+  ]
+}

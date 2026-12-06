@@ -1,0 +1,6 @@
+{
+  "name": "Ember & Alloy",
+  "description": "A pure HTML and CSS idle incremental crafting and battle adventure game with progressive discovery and story chronicle.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

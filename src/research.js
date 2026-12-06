@@ -1,0 +1,206 @@
+import {
+  gameState,
+  saveState,
+  formatAmount,
+  playTone,
+  emitGameEvent,
+  RARE_RESOURCE_META
+} from './state.js';
+import { syncMachineUI } from './machine.js';
+import { syncArmoryUI } from './armory.js';
+import { logPreset } from './chronicle.js';
+
+const RESEARCH_PROJECTS = [
+  {
+    id: 'worker-training',
+    title: 'Worker Training',
+    desc: 'Open the Armory barracks to induct workers and automate production lines.',
+    unlockKey: 'armory',
+    cost: { heat: 10 },
+    isVisible: () => gameState.unlocks.research,
+    presetId: 'workerTrainingUnlock'
+  },
+  {
+    id: 'station-assembly',
+    title: 'Assembly Station',
+    desc: 'Construct assembly rails in the Machine to expand worker line capacity.',
+    unlockKey: 'station',
+    cost: { heat: 25 },
+    isVisible: () => gameState.unlocks.tank,
+    presetId: 'stationUnlock'
+  },
+  {
+    id: 'energy-cell',
+    title: 'Energy Cell',
+    desc: 'Install high-capacity condensers below Worker Training to condense Energy.',
+    unlockKey: 'energy',
+    cost: { heat: 100 },
+    isVisible: () => gameState.unlocks.armory && gameState.unlocks.tank,
+    presetId: 'energyUnlock'
+  },
+  {
+    id: 'catalyst-fluid',
+    title: 'Catalyst Fluid',
+    desc: 'Route coolant conduits for worker efficiency upgrades and Field Repair.',
+    unlockKey: 'fluid',
+    cost: { heat: 50, station: 2 },
+    isVisible: () => gameState.unlocks.station,
+    presetId: 'fluidUnlock'
+  },
+  {
+    id: 'equips-forge',
+    title: 'Equips Forge',
+    desc: 'Decode salvaged Slag schematics to unlock the Equips tab inside Adventure.',
+    unlockKey: 'equipsTab',
+    cost: { slagShard: 1 },
+    isVisible: () => gameState.discoveredRare.slagShard || gameState.rare.slagShard > 0,
+    presetId: 'equipsUnlock'
+  }
+];
+
+const resourcesBarEl = document.getElementById('research-resources-bar');
+const activeListEl = document.getElementById('research-active-list');
+const completedSectionEl = document.getElementById('research-completed-section');
+const completedListEl = document.getElementById('research-completed-list');
+
+let lastStructureKey = '';
+
+function canAffordResearch(cost) {
+  for (const [key, amount] of Object.entries(cost)) {
+    if (key in gameState.rare) {
+      if ((gameState.rare[key] || 0) < amount) return false;
+    } else if ((gameState[key] || 0) < amount) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function formatResearchCost(cost) {
+  return Object.entries(cost)
+    .map(([key, amount]) => {
+      if (key in RARE_RESOURCE_META) return `${amount} ${RARE_RESOURCE_META[key].label}`;
+      return `${amount} ${key.charAt(0).toUpperCase() + key.slice(1)}`;
+    })
+    .join(' · ');
+}
+
+function purchaseResearch(project) {
+  if (gameState.unlocks[project.unlockKey]) return;
+  if (!canAffordResearch(project.cost)) return;
+
+  for (const [key, amount] of Object.entries(project.cost)) {
+    if (key in gameState.rare) {
+      gameState.rare[key] -= amount;
+    } else {
+      gameState[key] -= amount;
+    }
+  }
+
+  gameState.unlocks[project.unlockKey] = true;
+  if (project.presetId) {
+    logPreset(project.presetId);
+  }
+
+  playTone(720, 0.08, 0.028);
+  saveState();
+  syncMachineUI();
+  syncArmoryUI();
+  syncResearchUI();
+  emitGameEvent('resourcesUpdated');
+  emitGameEvent('rareUpdated');
+}
+
+export function syncResearchUI() {
+  if (!activeListEl || !resourcesBarEl) return;
+
+  const resourceParts = [`Heat: ${formatAmount(gameState.heat)}`];
+  if (gameState.unlocks.tank) resourceParts.push(`Tank: ${formatAmount(gameState.tank)}`);
+  if (gameState.unlocks.station) resourceParts.push(`Station: ${formatAmount(gameState.station)}`);
+  if (gameState.unlocks.fluid) resourceParts.push(`Fluid: ${formatAmount(gameState.fluid)}`);
+  for (const [key, meta] of Object.entries(RARE_RESOURCE_META)) {
+    if (gameState.discoveredRare[key] || gameState.rare[key] > 0) {
+      resourceParts.push(`${meta.label}: ${gameState.rare[key]}`);
+    }
+  }
+
+  const barHtml = resourceParts.map((part) => `<span>${part}</span>`).join('<span aria-hidden="true">·</span>');
+  if (resourcesBarEl.innerHTML !== barHtml) {
+    resourcesBarEl.innerHTML = barHtml;
+  }
+
+  const available = RESEARCH_PROJECTS.filter((p) => !gameState.unlocks[p.unlockKey] && p.isVisible());
+  const completed = RESEARCH_PROJECTS.filter((p) => gameState.unlocks[p.unlockKey]);
+
+  const structureKey = `${available.map((p) => p.id).join(',')}|${completed.map((p) => p.id).join(',')}`;
+
+  if (structureKey !== lastStructureKey) {
+    lastStructureKey = structureKey;
+    activeListEl.innerHTML = '';
+
+    if (available.length === 0) {
+      const emptyMsg = document.createElement('p');
+      emptyMsg.className = 'research-empty';
+      emptyMsg.textContent = 'No new schematics available. Continue producing and exploring deeper sectors.';
+      activeListEl.appendChild(emptyMsg);
+    } else {
+      for (const project of available) {
+        const card = document.createElement('article');
+        card.className = 'research-card';
+
+        const body = document.createElement('div');
+        body.className = 'research-card-body';
+        body.innerHTML = `
+          <div class="research-title-row">
+            <span class="research-name">${project.title}</span>
+            <span class="research-cost tabular-nums">${formatResearchCost(project.cost)}</span>
+          </div>
+          <p class="research-desc">${project.desc}</p>
+        `;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-primary';
+        btn.dataset.researchBtn = project.id;
+        btn.textContent = `Unlock (${formatResearchCost(project.cost)})`;
+        btn.disabled = !canAffordResearch(project.cost);
+        btn.addEventListener('click', () => purchaseResearch(project));
+
+        card.append(body, btn);
+        activeListEl.appendChild(card);
+      }
+    }
+
+    if (completedSectionEl && completedListEl) {
+      completedSectionEl.classList.toggle('hidden', completed.length === 0);
+      completedListEl.innerHTML = '';
+      for (const project of completed) {
+        const li = document.createElement('li');
+        li.className = 'research-completed-item';
+        li.innerHTML = `
+          <span>${project.title}</span>
+          <span class="tabular-nums">Unlocked · ${formatResearchCost(project.cost)}</span>
+        `;
+        completedListEl.appendChild(li);
+      }
+    }
+  } else {
+    for (const project of available) {
+      const btn = activeListEl.querySelector(`[data-research-btn="${project.id}"]`);
+      if (btn) {
+        btn.disabled = !canAffordResearch(project.cost);
+      }
+    }
+  }
+}
+
+export function resetResearchRuntime() {
+  lastStructureKey = '';
+  syncResearchUI();
+}
+
+export function initResearch() {
+  document.addEventListener('resourcesUpdated', syncResearchUI);
+  document.addEventListener('rareUpdated', syncResearchUI);
+  syncResearchUI();
+}
