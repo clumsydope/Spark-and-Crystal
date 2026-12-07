@@ -31,6 +31,10 @@
       "text": "Research complete. A capacitor rack inside the Armory flickers online for Energy cells."
     },
     {
+      "id": "elixirUnlock",
+      "text": "Research complete. An Elixir distillation unit unlocks beneath the Energy Cell rack."
+    },
+    {
       "id": "equipsUnlock",
       "text": "Slag Shards reveal combat schematics. The Equips forge is now open inside Adventure."
     },

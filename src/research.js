@@ -60,6 +60,16 @@ const RESEARCH_PROJECTS = [
     cost: { slagShard: 1 },
     isVisible: () => gameState.discoveredRare.slagShard || gameState.rare.slagShard > 0,
     presetId: 'equipsUnlock'
+  },
+  {
+    id: 'elixir-production',
+    title: 'Elixir Production',
+    desc: 'Unlock Elixir distillation below Energy Cell production in the Armory.',
+    unlockKey: 'elixir',
+    actionLabel: 'Unlock Elixir',
+    cost: { emberCore: 3, materials: 5, slagShard: 1, tank: 50, station: 5 },
+    isVisible: () => (gameState.clearedZones['ash-corridors'] || 0) >= 3,
+    presetId: 'elixirUnlock'
   }
 ];
 
@@ -123,6 +133,7 @@ export function syncResearchUI() {
   if (gameState.unlocks.tank) resourceParts.push(`Tank: ${formatAmount(gameState.tank)}`);
   if (gameState.unlocks.station) resourceParts.push(`Station: ${formatAmount(gameState.station)}`);
   if (gameState.unlocks.fluid) resourceParts.push(`Fluid: ${formatAmount(gameState.fluid)}`);
+  if (gameState.unlocks.elixir) resourceParts.push(`Elixir: ${formatAmount(gameState.elixir)}`);
   for (const [key, meta] of Object.entries(RARE_RESOURCE_META)) {
     if (gameState.discoveredRare[key] || gameState.rare[key] > 0) {
       resourceParts.push(`${meta.label}: ${gameState.rare[key]}`);

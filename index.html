@@ -12,6 +12,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    try {
+      const explicitTheme = localStorage.getItem('ember_alloy_theme');
+      const theme = explicitTheme || JSON.parse(localStorage.getItem('ember_alloy_save_v1') || '{}').theme;
+      if (theme === 'light') {
+        document.documentElement.dataset.theme = 'light';
+      }
+    } catch {}
+  </script>
   <link rel="stylesheet" href="/src/styles.css" />
 </head>
 <body>
@@ -25,13 +34,36 @@
     </div>
   </div>
 
+  <!-- Centered Reset Save Confirmation Dialog -->
+  <div id="reset-confirm-backdrop" class="center-dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-confirm-message">
+    <div class="center-dialog-card">
+      <p id="reset-confirm-message" class="center-dialog-message">Are you sure you want to reset ALL progress?</p>
+      <div class="center-dialog-actions">
+        <button type="button" id="reset-cancel-btn" class="btn-secondary">Cancel</button>
+        <button type="button" id="reset-confirm-btn" class="btn-danger">Reset Save</button>
+      </div>
+    </div>
+  </div>
+
   <div class="app-shell">
     <main class="app-workspace">
       <!-- TAB 1 (Bottom): CRAFT (contains Title Header + Full-Width Top Tabs: Machine + Armory) -->
       <section id="craft-view" class="bottom-view" aria-label="Craft Workspace">
         <header class="top-bar">
           <div class="top-bar-header">
-            <h1 class="top-bar-brand">Ember &amp; Alloy</h1>
+            <div class="top-bar-title-group">
+              <h1 class="top-bar-brand">Ember &amp; Alloy</h1>
+              <button
+                type="button"
+                id="theme-toggle-btn"
+                class="theme-toggle-btn"
+                aria-pressed="false"
+                aria-label="Switch to Light Mode"
+              >
+                <span class="theme-toggle-swatch" aria-hidden="true"></span>
+                <span class="theme-toggle-label">Light Mode</span>
+              </button>
+            </div>
             <div class="top-bar-status">
               <div id="rare-resource-strip" class="rare-strip hidden" aria-label="Rare Resources"></div>
               <div id="worker-availability" class="worker-availability hidden" title="Idle / Total Workers">
@@ -81,19 +113,19 @@
               <summary>Heat Production Details</summary>
               <div class="details-grid">
                 <div class="upgrade-row" data-upgrade-row="heat-speed">
-                  <button type="button" class="upgrade-btn" data-upgrade="speed" data-resource="heat" disabled>Job Speed</button>
+                  <button type="button" class="upgrade-btn upgrade-btn-leveled" data-upgrade="speed" data-resource="heat" disabled><span class="upgrade-level-tag">1</span><span class="upgrade-btn-text">Job Speed</span></button>
                   <span class="upgrade-label tabular-nums" data-upgrade-label="speed" data-resource="heat">Heat Generation: 5.00s · Upgrade needs: 1 Heat</span>
                 </div>
                 <div class="upgrade-row hidden" data-upgrade-row="heat-capacity">
-                  <button type="button" class="upgrade-btn" data-upgrade="capacity" data-resource="heat" disabled>Capacity</button>
+                  <button type="button" class="upgrade-btn upgrade-btn-leveled" data-upgrade="capacity" data-resource="heat" disabled><span class="upgrade-level-tag">1</span><span class="upgrade-btn-text">Capacity</span></button>
                   <span class="upgrade-label tabular-nums" data-upgrade-label="capacity" data-resource="heat">Maximum Heat Capacity: 10 · Upgrade needs: 10 Tank</span>
                 </div>
                 <div class="upgrade-row hidden" data-upgrade-row="heat-line">
-                  <button type="button" class="upgrade-btn" data-line-upgrade="heat" disabled>More Line</button>
+                  <button type="button" class="upgrade-btn upgrade-btn-leveled" data-line-upgrade="heat" disabled><span class="upgrade-level-tag">1</span><span class="upgrade-btn-text">More Line</span></button>
                   <span class="upgrade-label tabular-nums" data-line-label="heat">Worker cap: 5 · Upgrade needs: 0.5 Station</span>
                 </div>
                 <div class="upgrade-row hidden" data-upgrade-row="heat-efficiency">
-                  <button type="button" class="upgrade-btn" data-efficiency-upgrade="heat" disabled>Worker Efficiency</button>
+                  <button type="button" class="upgrade-btn upgrade-btn-leveled" data-efficiency-upgrade="heat" disabled><span class="upgrade-level-tag">1</span><span class="upgrade-btn-text">Worker Efficiency</span></button>
                   <span class="upgrade-label tabular-nums" data-efficiency-label="heat">Worker Contribution: 60.0% · Upgrade needs: 10 Fluid</span>
                 </div>
                 <div class="upgrade-row hidden" data-upgrade-row="heat-rare">
@@ -137,19 +169,19 @@
               <summary>Tank Production Details</summary>
               <div class="details-grid">
                 <div class="upgrade-row" data-upgrade-row="tank-speed">
-                  <button type="button" class="upgrade-btn" data-upgrade="speed" data-resource="tank" disabled>Upgrade Speed</button>
+                  <button type="button" class="upgrade-btn upgrade-btn-leveled" data-upgrade="speed" data-resource="tank" disabled><span class="upgrade-level-tag">1</span><span class="upgrade-btn-text">Upgrade Speed</span></button>
                   <span class="upgrade-label tabular-nums" data-upgrade-label="speed" data-resource="tank">Tank Generation: 10.00s · Upgrade needs: 5 Heat</span>
                 </div>
                 <div class="upgrade-row" data-upgrade-row="tank-capacity">
-                  <button type="button" class="upgrade-btn" data-upgrade="capacity" data-resource="tank" disabled>Capacity</button>
+                  <button type="button" class="upgrade-btn upgrade-btn-leveled" data-upgrade="capacity" data-resource="tank" disabled><span class="upgrade-level-tag">1</span><span class="upgrade-btn-text">Capacity</span></button>
                   <span class="upgrade-label tabular-nums" data-upgrade-label="capacity" data-resource="tank">Maximum Tank Capacity: 10 · Upgrade needs: 6 Tank</span>
                 </div>
                 <div class="upgrade-row hidden" data-upgrade-row="tank-line">
-                  <button type="button" class="upgrade-btn" data-line-upgrade="tank" disabled>More Line</button>
+                  <button type="button" class="upgrade-btn upgrade-btn-leveled" data-line-upgrade="tank" disabled><span class="upgrade-level-tag">1</span><span class="upgrade-btn-text">More Line</span></button>
                   <span class="upgrade-label tabular-nums" data-line-label="tank">Worker cap: 5 · Upgrade needs: 0.5 Station</span>
                 </div>
                 <div class="upgrade-row hidden" data-upgrade-row="tank-efficiency">
-                  <button type="button" class="upgrade-btn" data-efficiency-upgrade="tank" disabled>Worker Efficiency</button>
+                  <button type="button" class="upgrade-btn upgrade-btn-leveled" data-efficiency-upgrade="tank" disabled><span class="upgrade-level-tag">1</span><span class="upgrade-btn-text">Worker Efficiency</span></button>
                   <span class="upgrade-label tabular-nums" data-efficiency-label="tank">Worker Contribution: 60.0% · Upgrade needs: 10 Fluid</span>
                 </div>
                 <div class="upgrade-row hidden" data-upgrade-row="tank-rare">
@@ -193,11 +225,11 @@
               <summary>Station Production Details</summary>
               <div class="details-grid">
                 <div class="upgrade-row" data-upgrade-row="station-speed">
-                  <button type="button" class="upgrade-btn" data-upgrade="speed" data-resource="station" disabled>Upgrade Speed</button>
+                  <button type="button" class="upgrade-btn upgrade-btn-leveled" data-upgrade="speed" data-resource="station" disabled><span class="upgrade-level-tag">1</span><span class="upgrade-btn-text">Upgrade Speed</span></button>
                   <span class="upgrade-label tabular-nums" data-upgrade-label="speed" data-resource="station">Station Generation: 20.00s · Upgrade needs: 5 Heat</span>
                 </div>
                 <div class="upgrade-row hidden" data-upgrade-row="station-line">
-                  <button type="button" class="upgrade-btn" data-line-upgrade="station" disabled>More Line</button>
+                  <button type="button" class="upgrade-btn upgrade-btn-leveled" data-line-upgrade="station" disabled><span class="upgrade-level-tag">1</span><span class="upgrade-btn-text">More Line</span></button>
                   <span class="upgrade-label tabular-nums" data-line-label="station">Worker cap: 5 · Upgrade needs: 0.5 Station</span>
                 </div>
                 <div class="upgrade-row" data-upgrade-row="station-rare-capacity">
@@ -205,7 +237,7 @@
                   <span class="upgrade-label tabular-nums" data-rare-label="station-capacity">Maximum Stations: 5 · Rare upgrade needs: 4 Slag Shard</span>
                 </div>
                 <div class="upgrade-row hidden" data-upgrade-row="station-efficiency">
-                  <button type="button" class="upgrade-btn" data-efficiency-upgrade="station" disabled>Worker Efficiency</button>
+                  <button type="button" class="upgrade-btn upgrade-btn-leveled" data-efficiency-upgrade="station" disabled><span class="upgrade-level-tag">1</span><span class="upgrade-btn-text">Worker Efficiency</span></button>
                   <span class="upgrade-label tabular-nums" data-efficiency-label="station">Worker Contribution: 60.0% · Upgrade needs: 10 Fluid</span>
                 </div>
                 <div class="upgrade-row hidden" data-upgrade-row="station-rare-overdrive">
@@ -257,7 +289,7 @@
                   <span class="upgrade-label tabular-nums" data-rare-label="fluid-capacity">Maximum Fluid Capacity: 25 · Rare upgrade needs: 3 Ember Core</span>
                 </div>
                 <div class="upgrade-row hidden" data-upgrade-row="fluid-line">
-                  <button type="button" class="upgrade-btn" data-line-upgrade="fluid" disabled>More Line</button>
+                  <button type="button" class="upgrade-btn upgrade-btn-leveled" data-line-upgrade="fluid" disabled><span class="upgrade-level-tag">1</span><span class="upgrade-btn-text">More Line</span></button>
                   <span class="upgrade-label tabular-nums" data-line-label="fluid">Worker cap: 5 · Upgrade needs: 0.5 Station</span>
                 </div>
               </div>
@@ -342,6 +374,46 @@
                 </div>
               </details>
             </article>
+
+            <!-- ELIXIR PRODUCTION (Below Energy Cell Production) -->
+            <article class="production-group hidden" data-resource="elixir">
+              <div class="production-row">
+                <div class="resource-left">
+                  <button type="button" class="resource-button" data-action="generate" disabled>Elixir</button>
+                  <div class="assign-worker-buttons hidden" data-worker-controls="elixir">
+                    <div class="worker-assignment-controls">
+                      <button type="button" class="worker-assign-button" data-worker-action="remove" data-resource="elixir" aria-label="Remove elixir worker">-</button>
+                      <button type="button" class="worker-assign-button" data-worker-action="add" data-resource="elixir" aria-label="Add elixir worker">+</button>
+                    </div>
+                    <span class="worker-assign-count tabular-nums" data-worker-count="elixir">0 / 1</span>
+                  </div>
+                </div>
+                <div class="resource-main">
+                  <div class="resource-header-row">
+                    <span class="resource-title">Elixir</span>
+                    <span class="resource-rate tabular-nums" data-resource-rate="elixir">1 Energy + 5 Heat + 1 Tank · 60.00s</span>
+                  </div>
+                  <div class="resource-bar-container">
+                    <div class="resource-bar" data-resource-bar="elixir"></div>
+                    <span class="resource-count tabular-nums" data-resource-count="elixir">0 / 20</span>
+                  </div>
+                  <div class="resource-loading-bar" data-loading-bar="elixir"></div>
+                </div>
+                <div class="automation-section hidden" data-automation-slot="elixir">
+                  <button type="button" class="automation-button" data-automation-toggle="elixir">Enable Automation</button>
+                </div>
+              </div>
+
+              <details class="resource-details" data-resource-details="elixir">
+                <summary>Elixir Production Details</summary>
+                <div class="details-grid">
+                  <div class="upgrade-row" data-upgrade-row="elixir-speed">
+                    <button type="button" class="upgrade-btn" data-upgrade="speed" data-resource="elixir" disabled>Upgrade Speed</button>
+                    <span class="upgrade-label tabular-nums" data-upgrade-label="speed" data-resource="elixir">Elixir Generation: 60.00s · Upgrade needs: 1000 Heat</span>
+                  </div>
+                </div>
+              </details>
+            </article>
           </div>
         </div>
       </section>
@@ -415,7 +487,7 @@
             <div class="battle-arena-panel">
               <div class="arena-staging-header">
                 <div>
-                  <h2 id="staging-zone-title" class="staging-zone-title">01. Ash Corridors</h2>
+                  <h2 id="staging-zone-title" class="staging-zone-title">Ash Corridors</h2>
                   <p id="staging-zone-meta" class="staging-zone-meta tabular-nums">Costs 1 Energy per entry · Drops: Slag</p>
                 </div>
                 <button type="button" id="battle-engage-btn" class="btn-primary">Enter Sector (1 Energy)</button>
@@ -465,7 +537,7 @@
             <p>A record of every tremor, spark, and discovery in the dark.</p>
           </div>
           <div class="chronicle-controls">
-            <button type="button" id="restart-journey-btn" class="btn-secondary">Restart Journey</button>
+            <button type="button" id="restart-journey-btn" class="btn-secondary">Reset Save</button>
           </div>
         </header>
 
@@ -488,7 +560,7 @@
     <div class="top-container">
       <div class="battle-scene-hud">
         <div class="battle-hud-enemy">
-          <span id="fs-zone-name" class="battle-hud-sector">01. Ash Corridors</span>
+          <span id="fs-zone-name" class="battle-hud-sector">Ash Corridors</span>
           <span id="fs-enemy-name" class="battle-hud-title">Rusted Sentinel</span>
         </div>
         <span id="fs-enemy-meta" class="battle-hud-meta tabular-nums">ATK 5 · DEF 0 · Attacks in 2.2s</span>
@@ -507,7 +579,7 @@
       </div>
 
       <div class="battle-scene-bottom-strip">
-        <div id="fs-combat-status" class="battle-scene-status tabular-nums">Encounter active.</div>
+        <div id="fs-combat-status" class="battle-scene-status tabular-nums"></div>
         <div id="fs-outcome-actions" class="battle-outcome-actions hidden">
           <button type="button" id="fs-again-btn" class="btn-primary">Fight Again (1 Energy)</button>
           <button type="button" id="fs-exit-btn" class="btn-secondary">Return to Sectors</button>
@@ -538,7 +610,11 @@
       </div>
 
       <div id="fs-button-grid" class="button-grid"></div>
-      <ul id="fs-enemy-attack-log" class="enemy-attack-log" aria-label="Enemy attack log" aria-live="polite"></ul>
+    </div>
+
+    <!-- Bottom-Left Received Enemy Attack Log -->
+    <div id="battle-enemy-attack-dock" class="battle-enemy-attack-dock" aria-label="Received Enemy Attack Log">
+      <ul id="fs-enemy-attack-log" class="enemy-attack-log tabular-nums" aria-live="polite"></ul>
     </div>
 
     <!-- Collapsible Bottom-Right Retreat Control -->
@@ -548,11 +624,10 @@
     </div>
 
     <!-- Full-Screen Battle Won Overlay (Dismisses on click anywhere) -->
-    <div id="fs-victory-overlay" class="battle-victory-overlay hidden" role="button" tabindex="0" aria-label="Battle Won, click anywhere to return to Adventure">
+    <div id="fs-victory-overlay" class="battle-victory-overlay hidden" role="button" tabindex="0" aria-label="VICTORY!">
       <div class="battle-victory-content">
-        <h2 class="battle-victory-title">Battle Won</h2>
+        <h2 class="battle-victory-title">VICTORY!</h2>
         <p id="fs-victory-message" class="battle-victory-message tabular-nums"></p>
-        <span class="battle-victory-hint">Click anywhere to return to Adventure</span>
       </div>
     </div>
   </section>

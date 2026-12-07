@@ -20,7 +20,7 @@ import { logPreset, isDialogOpen } from './chronicle.js';
 const ZONES = [
   {
     id: 'ash-corridors',
-    name: '01. Ash Corridors',
+    name: 'Ash Corridors',
     energyCost: 1,
     unlockText: 'Open',
     requiredPrevZone: null,
@@ -60,10 +60,79 @@ const ZONES = [
     ]
   },
   {
+    id: 'hidden-lab',
+    name: 'Hidden Lab',
+    energyCost: 3,
+    unlockText: 'Requires 3 Ash Corridors clears',
+    requiredPrevZone: 'ash-corridors',
+    requiredClears: 3,
+    enemyIntervalMs: 1950,
+    bossThreshold: 6,
+    enemies: [
+      {
+        name: 'Android bug',
+        maxHp: 85,
+        atk: 12,
+        def: 2,
+        drops: [{ type: 'materials', min: 3, max: 3 }],
+        dropChoices: [
+          [{ type: 'emberCore', min: 2, max: 2 }],
+          [{ type: 'slagShard', min: 2, max: 2 }],
+          [
+            { type: 'emberCore', min: 1, max: 1 },
+            { type: 'slagShard', min: 1, max: 1 }
+          ]
+        ]
+      },
+      {
+        name: 'Security sentry',
+        maxHp: 105,
+        atk: 14,
+        def: 3,
+        drops: [{ type: 'materials', min: 3, max: 3 }],
+        dropChoices: [
+          [{ type: 'emberCore', min: 2, max: 2 }],
+          [{ type: 'slagShard', min: 2, max: 2 }],
+          [
+            { type: 'emberCore', min: 1, max: 1 },
+            { type: 'slagShard', min: 1, max: 1 }
+          ]
+        ]
+      },
+      {
+        name: 'Ruthles Roomba',
+        maxHp: 125,
+        atk: 16,
+        def: 4,
+        drops: [{ type: 'materials', min: 3, max: 3 }],
+        dropChoices: [
+          [{ type: 'emberCore', min: 2, max: 2 }],
+          [{ type: 'slagShard', min: 2, max: 2 }],
+          [
+            { type: 'emberCore', min: 1, max: 1 },
+            { type: 'slagShard', min: 1, max: 1 }
+          ]
+        ]
+      }
+    ],
+    boss: {
+      name: 'Robot Arm revenge',
+      isBoss: true,
+      maxHp: 220,
+      atk: 20,
+      def: 5,
+      drops: [
+        { type: 'materials', min: 5, max: 5 },
+        { type: 'emberCore', min: 3, max: 3 },
+        { type: 'slagShard', min: 3, max: 3 }
+      ]
+    }
+  },
+  {
     id: 'cooling-shafts',
-    name: '02. Cooling Shafts',
+    name: 'Cooling Shafts',
     energyCost: 2,
-    unlockText: 'Requires 3 Ash Corridor clears',
+    unlockText: 'Requires 3 Ash Corridors clears',
     requiredPrevZone: 'ash-corridors',
     requiredClears: 3,
     enemyIntervalMs: 2000,
@@ -75,7 +144,8 @@ const ZONES = [
         def: 2,
         drops: [
           { type: 'slagShard', min: 1, max: 2 },
-          { type: 'emberCore', min: 1, max: 1 }
+          { type: 'emberCore', min: 1, max: 1 },
+          { type: 'materials', min: 3, max: 3 }
         ]
       },
       {
@@ -83,22 +153,28 @@ const ZONES = [
         maxHp: 90,
         atk: 13,
         def: 3,
-        drops: [{ type: 'emberCore', min: 1, max: 2 }]
+        drops: [
+          { type: 'emberCore', min: 1, max: 2 },
+          { type: 'materials', min: 3, max: 3 }
+        ]
       },
       {
         name: 'Turbine Warden',
         maxHp: 115,
         atk: 15,
         def: 4,
-        drops: [{ type: 'emberCore', min: 2, max: 2 }]
+        drops: [
+          { type: 'emberCore', min: 2, max: 2 },
+          { type: 'materials', min: 3, max: 3 }
+        ]
       }
     ]
   },
   {
     id: 'shattered-reactor',
-    name: '03. Shattered Reactor',
+    name: 'Shattered Reactor',
     energyCost: 4,
-    unlockText: 'Requires 4 Cooling Shaft clears',
+    unlockText: 'Requires 4 Cooling Shafts clears',
     requiredPrevZone: 'cooling-shafts',
     requiredClears: 4,
     enemyIntervalMs: 1850,
@@ -131,7 +207,7 @@ const ZONES = [
   },
   {
     id: 'deep-vault',
-    name: '04. Deep Vault',
+    name: 'Deep Vault',
     energyCost: 7,
     unlockText: 'Requires 5 Shattered Reactor clears',
     requiredPrevZone: 'shattered-reactor',
@@ -185,9 +261,10 @@ const combat = {
   nextEnemyAttackAt: 0,
   cooldowns: {},
   retreatExpanded: false,
-  statusText: 'Encounter active.',
+  statusText: '',
   statusTone: 'normal',
-  victoryText: ''
+  victoryText: '',
+  enemyAttackLog: []
 };
 
 let battleTickId = null;
@@ -238,6 +315,7 @@ const fsOutcomeActionsEl = document.getElementById('fs-outcome-actions');
 const fsAgainBtn = document.getElementById('fs-again-btn');
 const fsExitBtn = document.getElementById('fs-exit-btn');
 const fsButtonGridEl = document.getElementById('fs-button-grid');
+const fsEnemyAttackDockEl = document.getElementById('battle-enemy-attack-dock');
 const fsEnemyAttackLogEl = document.getElementById('fs-enemy-attack-log');
 const fsVictoryOverlayEl = document.getElementById('fs-victory-overlay');
 const fsVictoryMessageEl = document.getElementById('fs-victory-message');
@@ -296,7 +374,7 @@ function formatGearCost(cost) {
 }
 
 function craftOrEquipGear(item) {
-  const owned = gameState.ownedGear.includes(item.id);
+  const owned = Boolean(item.noForge) || gameState.ownedGear.includes(item.id);
   if (!owned) {
     if (!canAffordGear(item.cost)) return;
     for (const [key, amount] of Object.entries(item.cost)) {
@@ -312,8 +390,10 @@ function craftOrEquipGear(item) {
 
   if (item.slot === 'weapon') {
     gameState.equippedWeapon = item.id;
-  } else {
+  } else if (item.slot === 'armor') {
     gameState.equippedArmor = item.id;
+  } else {
+    gameState.equippedUtility = item.id;
   }
 
   checkProgressionUnlocks();
@@ -406,6 +486,14 @@ export function renderStatsUI() {
           }</span>
         </li>
         <li class="stats-record-row">
+          <span>Healing</span>
+          <span class="tabular-nums">${
+            stats.utility
+              ? `${stats.utilityName} (Consume ${stats.utility.consumeLabel} · Heal +${stats.utility.healHp} HP · ${stats.utility.cooldownSec}s CD)`
+              : 'None'
+          }</span>
+        </li>
+        <li class="stats-record-row">
           <span>Total Sector Victories</span>
           <span class="tabular-nums">${totalClears}</span>
         </li>
@@ -424,11 +512,18 @@ export function renderEquipsUI() {
   if (!gearListEl || !loadoutSummaryEl) return;
   const stats = getPlayerCombatStats();
 
-  const loadoutHtml = `
-    <span>Weapon: ${stats.weaponName} (+${stats.weapon ? stats.weapon.atk : 0} ATK)</span>
-    <span aria-hidden="true">·</span>
-    <span>Armor (Passive): ${stats.armorName} (${stats.armorHp} Armor HP, ${stats.armorRegen}/s, ${stats.regenCooldown}s CD)</span>
-  `;
+  const loadoutParts = [
+    `<span>Weapon: ${stats.weaponName} (+${stats.weapon ? stats.weapon.atk : 0} ATK)</span>`,
+    `<span aria-hidden="true">·</span>`,
+    `<span>Armor (Passive): ${stats.armorName} (${stats.armorHp} Armor HP, ${stats.armorRegen}/s, ${stats.regenCooldown}s CD)</span>`
+  ];
+  if (gameState.unlocks.elixir || stats.utility) {
+    loadoutParts.push(
+      `<span aria-hidden="true">·</span>`,
+      `<span>Healing: ${stats.utilityName}</span>`
+    );
+  }
+  const loadoutHtml = loadoutParts.join('\n    ');
   if (loadoutSummaryEl.innerHTML !== loadoutHtml) {
     loadoutSummaryEl.innerHTML = loadoutHtml;
   }
@@ -440,6 +535,7 @@ export function renderEquipsUI() {
     ];
     if (gameState.unlocks.station) resourceParts.push(`Station: ${formatAmount(gameState.station)}`);
     if (gameState.unlocks.fluid) resourceParts.push(`Fluid: ${formatAmount(gameState.fluid)}`);
+    if (gameState.unlocks.elixir) resourceParts.push(`Elixir: ${formatAmount(gameState.elixir)}`);
     for (const [key, meta] of Object.entries(RARE_RESOURCE_META)) {
       if (gameState.discoveredRare[key] || gameState.rare[key] > 0) {
         resourceParts.push(`${meta.label}: ${gameState.rare[key]}`);
@@ -455,20 +551,27 @@ export function renderEquipsUI() {
 
   const visibleItems = GEAR_CATALOG.filter((item) => {
     const owned = gameState.ownedGear.includes(item.id);
-    return (
-      !item.requiresRare ||
-      gameState.discoveredRare[item.requiresRare] ||
-      gameState.rare[item.requiresRare] > 0 ||
-      owned
-    );
+    if (item.requiresUnlock) {
+      return Boolean(gameState.unlocks[item.requiresUnlock]) || owned;
+    }
+    if (owned) return true;
+    if (
+      item.requiresRare &&
+      !gameState.discoveredRare[item.requiresRare] &&
+      gameState.rare[item.requiresRare] <= 0
+    ) {
+      return false;
+    }
+    return true;
   });
 
   const structureKey = visibleItems
     .map((item) => {
-      const owned = gameState.ownedGear.includes(item.id) ? '1' : '0';
+      const owned = Boolean(item.noForge) || gameState.ownedGear.includes(item.id) ? '1' : '0';
       const equipped =
         (item.slot === 'weapon' && gameState.equippedWeapon === item.id) ||
-        (item.slot === 'armor' && gameState.equippedArmor === item.id)
+        (item.slot === 'armor' && gameState.equippedArmor === item.id) ||
+        (item.slot === 'utility' && gameState.equippedUtility === item.id)
           ? '1'
           : '0';
       return `${item.id}:${owned}:${equipped}`;
@@ -480,10 +583,11 @@ export function renderEquipsUI() {
     gearListEl.innerHTML = '';
 
     for (const item of visibleItems) {
-      const owned = gameState.ownedGear.includes(item.id);
+      const owned = Boolean(item.noForge) || gameState.ownedGear.includes(item.id);
       const equipped =
         (item.slot === 'weapon' && gameState.equippedWeapon === item.id) ||
-        (item.slot === 'armor' && gameState.equippedArmor === item.id);
+        (item.slot === 'armor' && gameState.equippedArmor === item.id) ||
+        (item.slot === 'utility' && gameState.equippedUtility === item.id);
 
       const card = document.createElement('div');
       card.className = `gear-card${equipped ? ' equipped' : ''}`;
@@ -495,6 +599,13 @@ export function renderEquipsUI() {
       if (item.regenCooldown) statParts.push(`${item.regenCooldown}s CD`);
       if (item.def) statParts.push(`+${item.def} DEF`);
       if (item.hp) statParts.push(`+${item.hp} HP`);
+      if (item.consumeLabel) statParts.push(`Consume ${item.consumeLabel}`);
+      if (item.healHp) statParts.push(`Heal +${item.healHp} HP`);
+      if (item.cooldownSec) statParts.push(`${item.cooldownSec}s CD`);
+
+      const slotLabel =
+        item.slotLabel ||
+        (item.slot === 'weapon' ? 'Weapon' : item.slot === 'armor' ? 'Armor' : 'Healing');
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -512,14 +623,20 @@ export function renderEquipsUI() {
         btn.addEventListener('click', () => craftOrEquipGear(item));
       }
 
+      const costText = item.noForge
+        ? 'Unlocked with Elixir'
+        : owned
+          ? 'Forged'
+          : `Cost: ${formatGearCost(item.cost)}`;
+
       const header = document.createElement('div');
       header.innerHTML = `
         <div class="gear-title-row">
           <span class="gear-name">${item.name}</span>
-          <span class="gear-slot">${item.slot === 'weapon' ? 'Weapon' : 'Armor'}</span>
+          <span class="gear-slot">${slotLabel}</span>
         </div>
         <div class="gear-stats tabular-nums">${statParts.join(' · ')}</div>
-        <div class="gear-cost tabular-nums">${owned ? 'Forged' : `Cost: ${formatGearCost(item.cost)}`}</div>
+        <div class="gear-cost tabular-nums">${costText}</div>
       `;
 
       card.append(header, btn);
@@ -527,10 +644,11 @@ export function renderEquipsUI() {
     }
   } else {
     for (const item of visibleItems) {
-      const owned = gameState.ownedGear.includes(item.id);
+      const owned = Boolean(item.noForge) || gameState.ownedGear.includes(item.id);
       const equipped =
         (item.slot === 'weapon' && gameState.equippedWeapon === item.id) ||
-        (item.slot === 'armor' && gameState.equippedArmor === item.id);
+        (item.slot === 'armor' && gameState.equippedArmor === item.id) ||
+        (item.slot === 'utility' && gameState.equippedUtility === item.id);
       if (!owned && !equipped) {
         const btn = gearListEl.querySelector(`[data-gear-btn="${item.id}"]`);
         if (btn) {
@@ -558,18 +676,8 @@ function setCombatStatus(text, type = 'normal') {
   combat.statusTone = type;
 }
 
-function pushEnemyAttackLog(text) {
-  const li = document.createElement('li');
-  li.textContent = text;
-  fsEnemyAttackLogEl.appendChild(li);
-  while (fsEnemyAttackLogEl.children.length > 4) {
-    fsEnemyAttackLogEl.removeChild(fsEnemyAttackLogEl.firstChild);
-  }
-}
-
 function clearEncounterFeed() {
   combatFeedEl.replaceChildren();
-  fsEnemyAttackLogEl.replaceChildren();
 }
 
 function isZoneUnlocked(zone) {
@@ -581,8 +689,24 @@ function getSelectedZone() {
   return ZONES.find((z) => z.id === gameState.selectedZoneId) || ZONES[0];
 }
 
+function getZoneDropLabels(zone) {
+  const units = [...zone.enemies, ...(zone.boss ? [zone.boss] : [])];
+  const dropTypes = new Set();
+  for (const enemy of units) {
+    for (const d of enemy.drops || []) {
+      dropTypes.add(RARE_RESOURCE_META[d.type].short);
+    }
+    for (const choice of enemy.dropChoices || []) {
+      for (const d of choice) {
+        dropTypes.add(RARE_RESOURCE_META[d.type].short);
+      }
+    }
+  }
+  return [...dropTypes];
+}
+
 function getActionSlots(stats) {
-  const slots = [
+  return [
     {
       id: 'bash',
       kind: 'action',
@@ -609,10 +733,10 @@ function getActionSlots(stats) {
           sub: 'Equip in Equips'
         },
     {
-      id: 'armor-passive',
+      id: 'slot-empty-top',
       kind: 'tile',
-      label: stats.armor ? stats.armor.name : '',
-      sub: stats.armor ? 'Passive' : ''
+      label: '',
+      sub: ''
     },
     {
       id: 'surge',
@@ -639,15 +763,23 @@ function getActionSlots(stats) {
           label: 'Locked',
           sub: 'Unlock Fluid'
         },
-    {
-      id: 'spare',
-      kind: 'tile',
-      label: '',
-      sub: ''
-    }
+    stats.utility
+      ? {
+          id: 'healing',
+          kind: 'action',
+          label: stats.utility.name,
+          sub: `${stats.utility.consumeLabel} · +${stats.utility.healHp} HP`,
+          shortcut: 'Numpad3',
+          cooldownMs: (stats.utility.cooldownSec || 25) * 1000,
+          ariaLabel: `${stats.utility.name}, Numpad 3`
+        }
+      : {
+          id: 'slot-empty-bottom',
+          kind: 'tile',
+          label: '',
+          sub: ''
+        }
   ];
-
-  return slots;
 }
 
 function buildBattleGrid() {
@@ -759,6 +891,15 @@ function executeActionSlot(slot, btn) {
     setCombatStatus(`Field Repair restores ${heal} HP.`, 'loot');
     saveState();
     syncMachineUI();
+  } else if (slot.id === 'healing') {
+    if (gameState.elixir < 1 || combat.playerHp >= combat.playerMaxHp) return;
+    gameState.elixir = Math.max(0, gameState.elixir - 1);
+    const healAmt = stats.utility ? stats.utility.healHp : 80;
+    combat.playerHp = Math.min(combat.playerMaxHp, combat.playerHp + healAmt);
+    playTone(580, 0.07, 0.025);
+    setCombatStatus(`Healing restores ${healAmt} HP.`, 'loot');
+    saveState();
+    syncMachineUI();
   }
 
   startSlotCooldown(slot.id, slot.cooldownMs, btn);
@@ -780,6 +921,38 @@ function setRetreatExpanded(expanded) {
   retreatBtn.tabIndex = expanded ? 0 : -1;
 }
 
+function clearEnemyAttackLog() {
+  combat.enemyAttackLog = [];
+  if (fsEnemyAttackLogEl) {
+    fsEnemyAttackLogEl.innerHTML = '';
+  }
+}
+
+function pushEnemyAttackLog(text) {
+  combat.enemyAttackLog.push(text);
+  while (combat.enemyAttackLog.length > 3) {
+    combat.enemyAttackLog.shift();
+  }
+  if (!fsEnemyAttackLogEl) return;
+
+  const li = document.createElement('li');
+  li.textContent = text;
+  fsEnemyAttackLogEl.appendChild(li);
+
+  const activeItems = Array.from(fsEnemyAttackLogEl.children).filter(
+    (el) => !el.classList.contains('is-fading-out')
+  );
+  while (activeItems.length > 3) {
+    const oldest = activeItems.shift();
+    if (!oldest) break;
+    oldest.classList.add('is-fading-out');
+    oldest.addEventListener('animationend', () => oldest.remove(), { once: true });
+    setTimeout(() => {
+      if (oldest.isConnected) oldest.remove();
+    }, 520);
+  }
+}
+
 function closeBattleScene() {
   stopBattleLoop();
   combat.sceneOpen = false;
@@ -788,7 +961,7 @@ function closeBattleScene() {
   combat.enemy = null;
   combat.cooldowns = {};
   combat.victoryText = '';
-  fsEnemyAttackLogEl.replaceChildren();
+  clearEnemyAttackLog();
   setRetreatExpanded(false);
   if (fsEnemyAttackBar) fsEnemyAttackBar.style.width = '0%';
   if (fsVictoryOverlayEl) fsVictoryOverlayEl.classList.add('hidden');
@@ -809,13 +982,28 @@ function spawnEnemy() {
 
   clearEncounterFeed();
   gameState.energy = Math.max(0, gameState.energy - zone.energyCost);
-  saveState();
-  syncMachineUI();
 
   const clears = gameState.clearedZones[zone.id] || 0;
-  const poolIndex = Math.min(zone.enemies.length - 1, Math.floor(clears / 2));
-  const roll = Math.floor(Math.random() * (poolIndex + 1));
-  const template = zone.enemies[roll];
+  let template;
+  if (zone.boss && zone.bossThreshold) {
+    if (!gameState.zoneNormalEncounters) gameState.zoneNormalEncounters = {};
+    const normalCount = gameState.zoneNormalEncounters[zone.id] || 0;
+    if (normalCount >= zone.bossThreshold) {
+      template = zone.boss;
+    } else {
+      const poolIndex = Math.min(zone.enemies.length - 1, Math.floor(clears / 2));
+      const roll = Math.floor(Math.random() * (poolIndex + 1));
+      template = zone.enemies[roll];
+      gameState.zoneNormalEncounters[zone.id] = normalCount + 1;
+    }
+  } else {
+    const poolIndex = Math.min(zone.enemies.length - 1, Math.floor(clears / 2));
+    const roll = Math.floor(Math.random() * (poolIndex + 1));
+    template = zone.enemies[roll];
+  }
+
+  saveState();
+  syncMachineUI();
 
   const stats = getPlayerCombatStats();
   const now = performance.now();
@@ -831,7 +1019,7 @@ function spawnEnemy() {
   combat.cooldowns = {};
   combat.outcome = null;
   combat.victoryText = '';
-  combat.statusText = 'Encounter active.';
+  combat.statusText = '';
   combat.statusTone = 'normal';
 
   combat.sceneOpen = true;
@@ -842,12 +1030,12 @@ function spawnEnemy() {
   combat.nextEnemyAttackAt = now + zone.enemyIntervalMs;
 
   if (fsEnemyAttackBar) fsEnemyAttackBar.style.width = '0%';
+  clearEnemyAttackLog();
   if (fsVictoryOverlayEl) fsVictoryOverlayEl.classList.add('hidden');
   setRetreatExpanded(false);
   buildBattleGrid();
   battleSceneEl.classList.remove('hidden');
 
-  pushCombatFeed(`Entering ${zone.name} (${zone.energyCost} Energy)`);
   startBattleLoop();
   syncAdventureUI();
 }
@@ -860,9 +1048,19 @@ function endCombat(victory) {
   if (victory && combat.enemy) {
     const zone = getSelectedZone();
     gameState.clearedZones[zone.id] = (gameState.clearedZones[zone.id] || 0) + 1;
+    if (combat.enemy.isBoss && zone.bossThreshold) {
+      if (!gameState.zoneNormalEncounters) gameState.zoneNormalEncounters = {};
+      gameState.zoneNormalEncounters[zone.id] = 0;
+    }
 
     const lootSummary = [];
-    for (const drop of combat.enemy.drops) {
+    const activeDrops = [...(combat.enemy.drops || [])];
+    if (Array.isArray(combat.enemy.dropChoices) && combat.enemy.dropChoices.length > 0) {
+      const choiceIdx = Math.floor(Math.random() * combat.enemy.dropChoices.length);
+      activeDrops.push(...combat.enemy.dropChoices[choiceIdx]);
+    }
+
+    for (const drop of activeDrops) {
       const qty = drop.min + Math.floor(Math.random() * (drop.max - drop.min + 1));
       grantRareResource(drop.type, qty);
       lootSummary.push(`${qty} ${RARE_RESOURCE_META[drop.type].label}`);
@@ -870,9 +1068,9 @@ function endCombat(victory) {
 
     const itemsText = lootSummary.join(', ');
     combat.outcome = 'victory';
-    combat.victoryText = `Defeated ${combat.enemy.name}, Received ${itemsText}`;
+    combat.victoryText = `${combat.enemy.name} defeated, you got ${itemsText}`;
     playAudioElement(enemyDeadSound, 760, 0.12);
-    pushCombatFeed(`Defeated ${combat.enemy.name}, Received ${itemsText}`, 'loot');
+    pushCombatFeed(`${combat.enemy.name} defeated, you got ${itemsText}`, 'loot');
 
     if (gameState.clearedZones[zone.id] === 1) {
       logPreset(zone.id === 'deep-vault' ? 'deepVaultClear' : 'zoneFirstClear', {
@@ -913,6 +1111,7 @@ function startEnemyAttackBarLoop() {
     const duration = Math.max(1, combat.enemy.zoneIntervalMs);
     const ratio = Math.max(0, Math.min(1, (now - combat.enemyAttackStartedAt) / duration));
     fsEnemyAttackBar.style.width = `${ratio * 100}%`;
+
     enemyBarRafId = requestAnimationFrame(tickBar);
   };
   enemyBarRafId = requestAnimationFrame(tickBar);
@@ -967,15 +1166,13 @@ function startBattleLoop() {
         if (absorbed > 0 && hpDmg === 0) {
           pushEnemyAttackLog(
             combat.playerArmorHp <= 0
-              ? `${combat.enemy.name} hits armor for ${Math.round(absorbed)} damage (broken; ${(combat.armorRegenCooldownMs / 1000).toFixed(0)}s cooldown).`
-              : `${combat.enemy.name} hits armor for ${Math.round(absorbed)} damage.`
+              ? `${combat.enemy.name} hits armor for ${Math.round(absorbed)} dmg (broken! ${(combat.armorRegenCooldownMs / 1000).toFixed(0)}s CD)`
+              : `${combat.enemy.name} hits armor for ${Math.round(absorbed)} dmg`
           );
         } else if (absorbed > 0 && hpDmg > 0) {
-          pushEnemyAttackLog(
-            `${combat.enemy.name} hits (${Math.round(absorbed)} armor, ${hpDmg} HP damage).`
-          );
+          pushEnemyAttackLog(`${combat.enemy.name} hits: ${Math.round(absorbed)} armor, ${hpDmg} HP dmg`);
         } else {
-          pushEnemyAttackLog(`${combat.enemy.name} hits you for ${hpDmg} damage.`);
+          pushEnemyAttackLog(`${combat.enemy.name} hits for ${hpDmg} damage`);
         }
 
         if (combat.playerHp <= 0) {
@@ -1007,7 +1204,8 @@ export function renderZones() {
   const zoneKey = ZONES.map((z) => {
     const unlocked = isZoneUnlocked(z) ? '1' : '0';
     const clears = gameState.clearedZones[z.id] || 0;
-    return `${z.id}:${unlocked}:${clears}`;
+    const normalCount = (gameState.zoneNormalEncounters && gameState.zoneNormalEncounters[z.id]) || 0;
+    return `${z.id}:${unlocked}:${clears}:${normalCount}`;
   }).join('|');
 
   if (zoneKey !== lastZoneStructureKey) {
@@ -1022,12 +1220,18 @@ export function renderZones() {
       btn.className = `zone-card${gameState.selectedZoneId === zone.id ? ' active' : ''}`;
       btn.disabled = !unlocked || combat.inBattle;
 
-      const dropLabels = [...new Set(zone.enemies.flatMap((e) => e.drops.map((d) => RARE_RESOURCE_META[d.type].short)))];
+      const dropLabels = getZoneDropLabels(zone);
+      let bossTag = '';
+      if (unlocked && zone.boss && zone.bossThreshold) {
+        const normalCount = (gameState.zoneNormalEncounters && gameState.zoneNormalEncounters[zone.id]) || 0;
+        const remaining = Math.max(0, zone.bossThreshold - normalCount);
+        bossTag = remaining === 0 ? ' · Boss Ready' : ` · Boss in ${remaining}`;
+      }
       btn.innerHTML = `
         <span class="zone-name">${zone.name}</span>
         <span class="zone-meta tabular-nums">${
           unlocked
-            ? `${zone.energyCost} Energy · Clears: ${clears} · Drops: ${dropLabels.join(', ')}`
+            ? `${zone.energyCost} Energy · Clears: ${clears} · Drops: ${dropLabels.join(', ')}${bossTag}`
             : zone.unlockText
         }</span>
       `;
@@ -1100,12 +1304,17 @@ function syncFullscreenBattleUI() {
     }
   }
 
-  fsPlayerGearEl.textContent = stats.armor
+  const baseGearText = stats.armor
     ? `Armor: ${stats.armorName} (${stats.armorHp} HP, ${stats.armorRegen}/s, ${stats.regenCooldown}s CD) · Weapon: ${stats.weaponName}`
     : `Armor: None · Weapon: ${stats.weaponName}`;
+  fsPlayerGearEl.textContent = stats.utility
+    ? `${baseGearText} · Healing: ${stats.utilityName}`
+    : baseGearText;
 
   if (combat.enemy) {
-    fsEnemyNameEl.textContent = combat.enemy.name;
+    fsEnemyNameEl.textContent = combat.enemy.isBoss
+      ? `BOSS · ${combat.enemy.name}`
+      : combat.enemy.name;
     const estDmg = Math.max(1, combat.enemy.atk - stats.def);
     if (combat.inBattle) {
       const secsLeft = Math.max(0, (combat.nextEnemyAttackAt - now) / 1000).toFixed(1);
@@ -1138,6 +1347,9 @@ function syncFullscreenBattleUI() {
     }
   }
 
+  if (fsEnemyAttackDockEl) {
+    fsEnemyAttackDockEl.classList.toggle('hidden', !combat.sceneOpen || isVictory);
+  }
   fsOutcomeActionsEl.classList.toggle('hidden', !isDefeat);
   retreatDockEl.classList.toggle('hidden', !combat.inBattle);
   fsAgainBtn.textContent = `Fight Again (${zone.energyCost} Energy)`;
@@ -1160,12 +1372,17 @@ function syncFullscreenBattleUI() {
           : `Charge ${combat.surgeCharge} / 3`;
     } else if (id === 'repair') {
       subEl.textContent = `1 Fluid (${formatAmount(gameState.fluid)})`;
+    } else if (id === 'healing') {
+      const healAmt = stats.utility ? stats.utility.healHp : 80;
+      subEl.textContent = `1 Elixir (${formatAmount(gameState.elixir)}) · +${healAmt} HP`;
     }
 
     let conditionDisabled = !combat.inBattle || coolingDown;
     if (id === 'surge' && combat.surgeCharge < 3) {
       conditionDisabled = true;
     } else if (id === 'repair' && (gameState.fluid < 1 || combat.playerHp >= combat.playerMaxHp)) {
+      conditionDisabled = true;
+    } else if (id === 'healing' && (gameState.elixir < 1 || combat.playerHp >= combat.playerMaxHp)) {
       conditionDisabled = true;
     }
 
@@ -1183,7 +1400,7 @@ export function syncBattleUI() {
     combat.playerArmorHp = stats.armorHp;
   }
 
-  const dropLabels = [...new Set(zone.enemies.flatMap((e) => e.drops.map((d) => RARE_RESOURCE_META[d.type].short)))];
+  const dropLabels = getZoneDropLabels(zone);
 
   stagingZoneTitleEl.textContent = zone.name;
   stagingZoneMetaEl.textContent = `Costs ${zone.energyCost} Energy per entry · Drops: ${dropLabels.join(', ')}`;
@@ -1194,11 +1411,24 @@ export function syncBattleUI() {
       : `ATK ${stats.atk} · DEF ${stats.def}`;
   playerHpBar.style.width = `${Math.max(0, Math.min(100, (combat.playerHp / combat.playerMaxHp) * 100))}%`;
   playerHpText.textContent = `HP: ${combat.playerHp} / ${combat.playerMaxHp}`;
-  playerEquipEl.textContent = `${stats.weaponName} · ${stats.armorName}`;
+  playerEquipEl.textContent = stats.utility
+    ? `${stats.weaponName} · ${stats.armorName} · ${stats.utilityName}`
+    : `${stats.weaponName} · ${stats.armorName}`;
 
-  enemyNameEl.textContent = `${zone.enemies.length} Hostiles`;
+  if (zone.boss && zone.bossThreshold) {
+    const normalCount = (gameState.zoneNormalEncounters && gameState.zoneNormalEncounters[zone.id]) || 0;
+    const remaining = Math.max(0, zone.bossThreshold - normalCount);
+    enemyNameEl.textContent =
+      remaining === 0 ? `Boss Ready: ${zone.boss.name}` : `${zone.enemies.length} Hostiles + Boss`;
+    enemyIntentEl.textContent =
+      remaining === 0
+        ? `Entering deploys ${zone.boss.name} immediately.`
+        : `Defeat/face ${remaining} more normal enemies to encounter ${zone.boss.name}.`;
+  } else {
+    enemyNameEl.textContent = `${zone.enemies.length} Hostiles`;
+    enemyIntentEl.textContent = `Entering opens full-screen combat with ${stats.weaponName} and ${stats.armorName}.`;
+  }
   enemyStatsEl.textContent = `Entry: ${zone.energyCost} Energy`;
-  enemyIntentEl.textContent = `Entering opens full-screen combat with ${stats.weaponName} and ${stats.armorName}.`;
   enemyLootEl.textContent = `Drops: ${dropLabels.join(', ')}`;
 
   engageBtn.textContent = `Enter Sector (${zone.energyCost} Energy)`;

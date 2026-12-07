@@ -1,24 +1,26 @@
-import { gameState, saveState } from './state.js';
+import { gameState, saveState, resetState } from './state.js';
 import {
   initChronicle,
   dismissDialog,
   isDialogOpen,
   markChronicleRead,
   renderChronicleLog,
-  logChronicle
+  resetChronicleRuntime
 } from './chronicle.js';
 import {
   initMachine,
   syncMachineUI,
   triggerHeatGenerate,
-  triggerTankGenerate
+  triggerTankGenerate,
+  resetMachineRuntime
 } from './machine.js';
-import { initArmory, syncArmoryUI } from './armory.js';
-import { initResearch, syncResearchUI } from './research.js';
+import { initArmory, syncArmoryUI, resetArmoryRuntime } from './armory.js';
+import { initResearch, syncResearchUI, resetResearchRuntime } from './research.js';
 import {
   initAdventure,
   syncAdventureUI,
-  isBattleSceneOpen
+  isBattleSceneOpen,
+  resetAdventureRuntime
 } from './adventure.js';
 
 const bottomTabButtons = document.querySelectorAll('[data-bottom-tab]');
@@ -29,8 +31,43 @@ const adventureTabButtons = document.querySelectorAll('[data-adventure-tab]');
 const adventurePanels = document.querySelectorAll('.adventure-panel');
 
 const restartJourneyBtn = document.getElementById('restart-journey-btn');
+const resetConfirmBackdrop = document.getElementById('reset-confirm-backdrop');
+const resetCancelBtn = document.getElementById('reset-cancel-btn');
+const resetConfirmBtn = document.getElementById('reset-confirm-btn');
+const themeToggleBtn = document.getElementById('theme-toggle-btn');
 const saveIndicator = document.getElementById('save-indicator');
 let saveIndicatorTimer = null;
+
+function applyTheme() {
+  const isLight = gameState.theme === 'light';
+  document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+  if (themeToggleBtn) {
+    themeToggleBtn.setAttribute('aria-pressed', String(isLight));
+    themeToggleBtn.setAttribute(
+      'aria-label',
+      isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'
+    );
+    const labelEl = themeToggleBtn.querySelector('.theme-toggle-label');
+    if (labelEl) {
+      labelEl.textContent = isLight ? 'Dark Mode' : 'Light Mode';
+    }
+  }
+}
+
+function setupThemeToggle() {
+  applyTheme();
+  if (!themeToggleBtn) return;
+  themeToggleBtn.addEventListener('click', () => {
+    const nextTheme = gameState.theme === 'light' ? 'dark' : 'light';
+    gameState.theme = nextTheme;
+    try {
+      localStorage.setItem('ember_alloy_theme', nextTheme);
+    } catch {
+      // Ignore storage errors
+    }
+    applyTheme();
+  });
+}
 
 document.addEventListener('gameSaved', () => {
   saveIndicator.textContent = 'Saved';
@@ -127,14 +164,64 @@ function setupNavigation() {
   setBottomTab(initialBottom);
 }
 
+function isResetDialogOpen() {
+  return Boolean(resetConfirmBackdrop && !resetConfirmBackdrop.classList.contains('hidden'));
+}
+
+function openResetDialog() {
+  if (!resetConfirmBackdrop) return;
+  resetConfirmBackdrop.classList.remove('hidden');
+  if (resetCancelBtn) resetCancelBtn.focus();
+}
+
+function closeResetDialog() {
+  if (!resetConfirmBackdrop) return;
+  resetConfirmBackdrop.classList.add('hidden');
+}
+
+function performFullReset() {
+  closeResetDialog();
+  resetState();
+  applyTheme();
+  resetAdventureRuntime();
+  resetMachineRuntime();
+  resetArmoryRuntime();
+  resetResearchRuntime();
+  resetChronicleRuntime();
+  setCraftTab('machine-tab');
+  setAdventureTab('adventure-stats-tab');
+  setBottomTab('craft-view');
+}
+
 function setupRestartControl() {
-  restartJourneyBtn.addEventListener('click', () => {
-    logChronicle('Restart not available finish the game first', 'important');
-  });
+  if (restartJourneyBtn) {
+    restartJourneyBtn.addEventListener('click', openResetDialog);
+  }
+  if (resetCancelBtn) {
+    resetCancelBtn.addEventListener('click', closeResetDialog);
+  }
+  if (resetConfirmBtn) {
+    resetConfirmBtn.addEventListener('click', performFullReset);
+  }
+  if (resetConfirmBackdrop) {
+    resetConfirmBackdrop.addEventListener('click', (event) => {
+      if (event.target === resetConfirmBackdrop) {
+        closeResetDialog();
+      }
+    });
+  }
 }
 
 function setupKeyboardShortcuts() {
   document.addEventListener('keydown', (event) => {
+    if (isResetDialogOpen()) {
+      if (event.code === 'Escape') {
+        event.preventDefault();
+        closeResetDialog();
+      }
+      return;
+    }
+
     if (isDialogOpen()) {
       if (event.code === 'Enter' || event.code === 'Space') {
         event.preventDefault();
@@ -163,6 +250,7 @@ function setupKeyboardShortcuts() {
   });
 }
 
+setupThemeToggle();
 initChronicle();
 initMachine();
 initArmory();

@@ -38,6 +38,7 @@ export const GEAR_CATALOG = [
     id: 'riveted-vest',
     name: 'Riveted Vest',
     slot: 'armor',
+    slotLabel: 'Passive',
     atk: 0,
     def: 3,
     hp: 30,
@@ -61,6 +62,7 @@ export const GEAR_CATALOG = [
     id: 'coolant-plate',
     name: 'Coolant Plate',
     slot: 'armor',
+    slotLabel: 'Healing',
     atk: 0,
     def: 7,
     hp: 70,
@@ -102,6 +104,22 @@ export const GEAR_CATALOG = [
     hp: 0,
     cost: { fluid: 18, aetherCrystal: 3 },
     requiresRare: 'aetherCrystal'
+  },
+  {
+    id: 'healing',
+    name: 'Healing',
+    slot: 'utility',
+    slotLabel: 'Healing',
+    noForge: true,
+    atk: 0,
+    def: 0,
+    hp: 0,
+    healHp: 80,
+    cooldownSec: 25,
+    consumeLabel: '1 Elixir',
+    cost: {},
+    requiresRare: null,
+    requiresUnlock: 'elixir'
   }
 ];
 
@@ -120,6 +138,7 @@ const armoryRareBox = document.getElementById('armory-rare-upgrades');
 export function getPlayerCombatStats() {
   const weapon = GEAR_CATALOG.find((g) => g.id === gameState.equippedWeapon) || null;
   const armor = GEAR_CATALOG.find((g) => g.id === gameState.equippedArmor) || null;
+  const utility = GEAR_CATALOG.find((g) => g.id === gameState.equippedUtility) || null;
 
   return {
     atk: 6 + (weapon ? weapon.atk : 0),
@@ -130,8 +149,10 @@ export function getPlayerCombatStats() {
     regenCooldown: armor ? armor.regenCooldown || 10 : 0,
     weaponName: weapon ? weapon.name : 'Bare Hands',
     armorName: armor ? armor.name : 'Cloth Wrap',
+    utilityName: utility ? utility.name : 'None',
     weapon,
-    armor
+    armor,
+    utility
   };
 }
 
@@ -279,8 +300,8 @@ export function syncArmoryUI() {
     workerAvailBox.classList.add('hidden');
   }
 
-  // Automation controls on Machine & Energy lines (unlocked once first worker trained)
-  for (const res of ['heat', 'tank', 'station', 'fluid', 'energy']) {
+  // Automation controls on Machine, Energy & Elixir lines (unlocked once first worker trained)
+  for (const res of ['heat', 'tank', 'station', 'fluid', 'energy', 'elixir']) {
     const slot = document.querySelector(`[data-automation-slot="${res}"]`);
     const toggleBtn = document.querySelector(`[data-automation-toggle="${res}"]`);
     const controls = document.querySelector(`[data-worker-controls="${res}"]`);

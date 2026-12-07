@@ -17,7 +17,8 @@ const activeJobs = {
   tank: { active: false, startedAt: 0, duration: 0 },
   station: { active: false, startedAt: 0, duration: 0 },
   fluid: { active: false, startedAt: 0, duration: 0 },
-  energy: { active: false, startedAt: 0, duration: 0 }
+  energy: { active: false, startedAt: 0, duration: 0 },
+  elixir: { active: false, startedAt: 0, duration: 0 }
 };
 
 let automationInterval = null;
@@ -71,6 +72,14 @@ const els = {
   energyLoad: document.querySelector('[data-loading-bar="energy"]'),
   energyRate: document.querySelector('[data-resource-rate="energy"]'),
 
+  elixirGroup: document.querySelector('.production-group[data-resource="elixir"]'),
+  elixirDetails: document.querySelector('[data-resource-details="elixir"]'),
+  elixirBtn: document.querySelector('[data-resource="elixir"] [data-action="generate"]'),
+  elixirBar: document.querySelector('[data-resource-bar="elixir"]'),
+  elixirCount: document.querySelector('[data-resource-count="elixir"]'),
+  elixirLoad: document.querySelector('[data-loading-bar="elixir"]'),
+  elixirRate: document.querySelector('[data-resource-rate="elixir"]'),
+
   heatSpeedBtn: document.querySelector('[data-upgrade="speed"][data-resource="heat"]'),
   heatSpeedLabel: document.querySelector('[data-upgrade-label="speed"][data-resource="heat"]'),
   heatCapBtn: document.querySelector('[data-upgrade="capacity"][data-resource="heat"]'),
@@ -86,6 +95,9 @@ const els = {
 
   energySpeedBtn: document.querySelector('[data-upgrade="speed"][data-resource="energy"]'),
   energySpeedLabel: document.querySelector('[data-upgrade-label="speed"][data-resource="energy"]'),
+
+  elixirSpeedBtn: document.querySelector('[data-upgrade="speed"][data-resource="elixir"]'),
+  elixirSpeedLabel: document.querySelector('[data-upgrade-label="speed"][data-resource="elixir"]'),
 
   heatEffBtn: document.querySelector('[data-efficiency-upgrade="heat"]'),
   heatEffLabel: document.querySelector('[data-efficiency-label="heat"]'),
@@ -117,6 +129,10 @@ export function getEffectiveFluidTime() {
 
 export function getEffectiveEnergyTime() {
   return Math.max(1000, gameState.energyTime / getGlobalSpeedMultiplier());
+}
+
+export function getEffectiveElixirTime() {
+  return Math.max(1000, gameState.elixirTime / getGlobalSpeedMultiplier());
 }
 
 function getHeatYieldMultiplier() {
@@ -282,6 +298,22 @@ export function spendEnergy(amount) {
   return true;
 }
 
+export function addElixir(delta) {
+  gameState.elixir = Math.max(0, Math.min(gameState.elixir + delta, gameState.maxElixir));
+  saveState();
+  syncMachineUI();
+  emitGameEvent('resourcesUpdated');
+}
+
+export function spendElixir(amount) {
+  if (gameState.elixir < amount) return false;
+  gameState.elixir = Math.max(0, gameState.elixir - amount);
+  saveState();
+  syncMachineUI();
+  emitGameEvent('resourcesUpdated');
+  return true;
+}
+
 function startJobLoop() {
   if (jobRafId !== null) return;
   const tick = () => {
@@ -332,6 +364,8 @@ function completeJob(resource) {
     addFluid(1);
   } else if (resource === 'energy') {
     addEnergy(1);
+  } else if (resource === 'elixir') {
+    addElixir(1);
   }
 }
 
@@ -431,6 +465,32 @@ function triggerEnergyGenerate() {
   startJobLoop();
 }
 
+function triggerElixirGenerate() {
+  if (
+    !gameState.unlocks.elixir ||
+    activeJobs.elixir.active ||
+    gameState.energy < 1 ||
+    gameState.heat < 5 ||
+    gameState.tank < 1 ||
+    gameState.elixir >= gameState.maxElixir
+  ) {
+    return;
+  }
+  gameState.energy -= 1;
+  gameState.heat -= 5;
+  gameState.tank -= 1;
+  activeJobs.elixir = {
+    active: true,
+    startedAt: performance.now(),
+    duration: getEffectiveElixirTime()
+  };
+  playTone(460, 0.06, 0.02);
+  saveState();
+  syncMachineUI();
+  emitGameEvent('resourcesUpdated');
+  startJobLoop();
+}
+
 function buyHeatSpeed() {
   if (gameState.heat < gameState.heatSpeedCost) return;
   gameState.heat -= gameState.heatSpeedCost;
@@ -446,6 +506,7 @@ function buyHeatSpeed() {
 function buyHeatCapacity() {
   if (gameState.tank < gameState.heatCapacityCost) return;
   gameState.tank -= gameState.heatCapacityCost;
+  gameState.heatCapacityLv += 1;
   gameState.heatCapacityCost = Math.floor(gameState.heatCapacityCost * 1.325);
   gameState.maxHeat = Math.round(gameState.maxHeat * 1.35);
   checkProgressionUnlocks();
@@ -471,6 +532,7 @@ function buyTankCapacity() {
   const cost = getTankCapacityUpgradeCost();
   if (gameState.tank < cost) return;
   gameState.tank -= cost;
+  gameState.tankCapacityLv += 1;
   gameState.maxTank = Math.round(gameState.maxTank * 1.85);
   playTone(620, 0.06, 0.02);
   saveState();
@@ -514,8 +576,20 @@ function buyEnergySpeed() {
   emitGameEvent('resourcesUpdated');
 }
 
+function buyElixirSpeed() {
+  if (gameState.heat < gameState.elixirSpeedCost || gameState.elixirTime <= 1000) return;
+  gameState.heat -= gameState.elixirSpeedCost;
+  gameState.elixirSpeedLv += 1;
+  gameState.elixirSpeedCost = getEnergySpeedCost(gameState.elixirSpeedLv);
+  gameState.elixirTime = Math.max(1000, 60000 - (gameState.elixirSpeedLv - 1) * 250);
+  playTone(640, 0.06, 0.02);
+  saveState();
+  syncMachineUI();
+  emitGameEvent('resourcesUpdated');
+}
+
 function buyWorkerLine(resource) {
-  if (resource === 'energy') return;
+  if (resource === 'energy' || resource === 'elixir') return;
   const cost = getWorkerLineCost(resource);
   if (gameState.station < cost) return;
   gameState.station -= cost;
@@ -598,9 +672,11 @@ export function updateAutomationTimer() {
     gameState.workers.station > 0 ||
     gameState.workers.fluid > 0 ||
     gameState.workers.energy > 0 ||
+    gameState.workers.elixir > 0 ||
     gameState.tankAutoActive ||
     gameState.stationAutoActive ||
-    gameState.energyAutoActive;
+    gameState.energyAutoActive ||
+    gameState.elixirAutoActive;
 
   if (automationInterval === null && shouldRun) {
     automationInterval = setInterval(runAutomationTick, AUTOMATION_TICK_MS);
@@ -811,6 +887,72 @@ function runAutomationTick() {
     }
   }
 
+  // Elixir automation (1 worker max, base worker speed 1/120s = 2x slower than 60s manual)
+  const canStartElixirAuto =
+    gameState.unlocks.elixir &&
+    gameState.automation.elixir &&
+    gameState.workers.elixir > 0 &&
+    !activeJobs.elixir.active &&
+    gameState.elixir < gameState.maxElixir;
+
+  if (gameState.elixir >= gameState.maxElixir) {
+    if (gameState.elixirAutoActive || gameState.elixirProgress !== 0) {
+      gameState.elixirAutoActive = false;
+      gameState.elixirProgress = 0;
+      changed = true;
+      updateAutomationTimer();
+    }
+  } else {
+    if (
+      !gameState.elixirAutoActive &&
+      canStartElixirAuto &&
+      gameState.energy >= 1 &&
+      gameState.heat >= 5 &&
+      gameState.tank >= 1
+    ) {
+      gameState.energy -= 1;
+      gameState.heat -= 5;
+      gameState.tank -= 1;
+      gameState.elixirAutoActive = true;
+      gameState.elixirProgress = 0;
+      changed = true;
+    }
+
+    if (gameState.elixirAutoActive) {
+      const manualRate = 1000 / getEffectiveElixirTime();
+      const slowAutoRate = manualRate / 2;
+      const activeWorkers = Math.max(1, gameState.workers.elixir);
+      gameState.elixirProgress += activeWorkers * slowAutoRate * (AUTOMATION_TICK_MS / 1000);
+
+      while (gameState.elixirProgress >= 1 && gameState.elixirAutoActive) {
+        gameState.elixirProgress -= 1;
+        gameState.elixir = Math.min(gameState.maxElixir, gameState.elixir + 1);
+        gameState.elixirAutoActive = false;
+
+        const canContinueElixir =
+          gameState.unlocks.elixir &&
+          gameState.automation.elixir &&
+          gameState.workers.elixir > 0 &&
+          !activeJobs.elixir.active &&
+          gameState.elixir < gameState.maxElixir &&
+          gameState.energy >= 1 &&
+          gameState.heat >= 5 &&
+          gameState.tank >= 1;
+
+        if (canContinueElixir) {
+          gameState.energy -= 1;
+          gameState.heat -= 5;
+          gameState.tank -= 1;
+          gameState.elixirAutoActive = true;
+        } else {
+          gameState.elixirProgress = 0;
+          updateAutomationTimer();
+        }
+      }
+      changed = true;
+    }
+  }
+
   if (changed) {
     checkProgressionUnlocks();
     syncMachineUI();
@@ -843,6 +985,7 @@ export function syncMachineUI() {
   els.tankDetails.classList.toggle('hidden', !gameState.unlocks.tank);
   els.armoryTopTab.classList.toggle('hidden', !gameState.unlocks.armory);
   els.energyGroup.classList.toggle('hidden', !gameState.unlocks.energy);
+  if (els.elixirGroup) els.elixirGroup.classList.toggle('hidden', !gameState.unlocks.elixir);
   els.adventureBottomTab.classList.toggle('hidden', !gameState.unlocks.adventure);
   els.equipsAdventureTab.classList.toggle('hidden', !gameState.unlocks.equipsTab);
   els.stationGroup.classList.toggle('hidden', !gameState.unlocks.station);
@@ -936,43 +1079,110 @@ export function syncMachineUI() {
       ? `10 Heat + 1 Tank · Auto (${gameState.workers.energy}w, 10x slower)`
       : `10 Heat + 1 Tank · ${formatSeconds(getEffectiveEnergyTime())}`;
 
+  if (els.elixirBar && els.elixirCount && els.elixirBtn && els.elixirRate) {
+    const displayedElixir = Math.min(gameState.maxElixir, gameState.elixir + gameState.elixirProgress);
+    els.elixirBar.style.width = `${Math.min(100, (displayedElixir / gameState.maxElixir) * 100)}%`;
+    els.elixirCount.textContent = `${formatAmount(displayedElixir)} / ${formatAmount(gameState.maxElixir)}`;
+    if (!activeJobs.elixir.active && els.elixirLoad) {
+      els.elixirLoad.style.width = '0%';
+    }
+    els.elixirBtn.disabled =
+      !gameState.unlocks.elixir ||
+      activeJobs.elixir.active ||
+      gameState.energy < 1 ||
+      gameState.heat < 5 ||
+      gameState.tank < 1 ||
+      gameState.elixir >= gameState.maxElixir;
+    els.elixirRate.textContent =
+      gameState.workers.elixir > 0
+        ? `1 Energy + 5 Heat + 1 Tank · Auto (${gameState.workers.elixir}w · ${formatSeconds(getEffectiveElixirTime() * 2)})`
+        : `1 Energy + 5 Heat + 1 Tank · ${formatSeconds(getEffectiveElixirTime())}`;
+  }
+
+function setLeveledUpgradeButton(btn, label, level) {
+  if (!btn) return;
+  const levelStr = String(level);
+  if (
+    btn.dataset.renderedLabel === label &&
+    btn.dataset.renderedLevel === levelStr
+  ) {
+    return;
+  }
+  btn.dataset.renderedLabel = label;
+  btn.dataset.renderedLevel = levelStr;
+  btn.classList.add('upgrade-btn-leveled');
+
+  let levelEl = btn.querySelector('.upgrade-level-tag');
+  let textEl = btn.querySelector('.upgrade-btn-text');
+  if (!levelEl || !textEl) {
+    btn.textContent = '';
+    levelEl = document.createElement('span');
+    levelEl.className = 'upgrade-level-tag';
+    textEl = document.createElement('span');
+    textEl.className = 'upgrade-btn-text';
+    btn.append(levelEl, textEl);
+  }
+  levelEl.textContent = levelStr;
+  textEl.textContent = label;
+  btn.setAttribute('aria-label', `${label} Level ${levelStr}`);
+}
+
   // Upgrade Labels & States
+  setLeveledUpgradeButton(els.heatSpeedBtn, 'Job Speed', gameState.heatSpeedLv);
   els.heatSpeedBtn.disabled = gameState.heat < gameState.heatSpeedCost;
   els.heatSpeedLabel.textContent = `Heat Generation: ${formatSeconds(getEffectiveHeatTime())} · Upgrade needs: ${formatAmount(gameState.heatSpeedCost)} Heat`;
 
+  setLeveledUpgradeButton(els.heatCapBtn, 'Capacity', gameState.heatCapacityLv);
   els.heatCapBtn.disabled = gameState.tank < gameState.heatCapacityCost;
   els.heatCapLabel.textContent = `Maximum Heat Capacity: ${gameState.maxHeat} · Upgrade needs: ${gameState.heatCapacityCost} Tank`;
 
+  setLeveledUpgradeButton(els.tankSpeedBtn, 'Upgrade Speed', gameState.tankSpeedLv);
   els.tankSpeedBtn.disabled = gameState.heat < gameState.tankSpeedCost;
   els.tankSpeedLabel.textContent = `Tank Generation: ${formatSeconds(getEffectiveTankTime())} · Upgrade needs: ${formatAmount(gameState.tankSpeedCost)} Heat`;
 
   const tankCapCost = getTankCapacityUpgradeCost();
+  setLeveledUpgradeButton(els.tankCapBtn, 'Capacity', gameState.tankCapacityLv);
   els.tankCapBtn.disabled = gameState.tank < tankCapCost;
   els.tankCapLabel.textContent = `Maximum Tank Capacity: ${gameState.maxTank} · Upgrade needs: ${tankCapCost} Tank`;
 
+  setLeveledUpgradeButton(els.stationSpeedBtn, 'Upgrade Speed', gameState.stationSpeedLv);
   els.stationSpeedBtn.disabled = gameState.heat < gameState.stationSpeedCost;
   els.stationSpeedLabel.textContent = `Station Generation: ${formatSeconds(getEffectiveStationTime())} · Upgrade needs: ${formatAmount(gameState.stationSpeedCost)} Heat`;
 
   const energyAtMin = gameState.energyTime <= 1000;
+  setLeveledUpgradeButton(els.energySpeedBtn, 'Upgrade Speed', gameState.energySpeedLv);
   els.energySpeedBtn.disabled = energyAtMin || gameState.heat < gameState.energySpeedCost;
   els.energySpeedLabel.textContent = energyAtMin
     ? `Energy Generation: ${formatSeconds(getEffectiveEnergyTime())} · Max Speed`
     : `Energy Generation: ${formatSeconds(getEffectiveEnergyTime())} · Upgrade needs: ${formatAmount(gameState.energySpeedCost)} Heat`;
 
+  if (els.elixirSpeedBtn && els.elixirSpeedLabel) {
+    const elixirAtMin = gameState.elixirTime <= 1000;
+    setLeveledUpgradeButton(els.elixirSpeedBtn, 'Upgrade Speed', gameState.elixirSpeedLv);
+    els.elixirSpeedBtn.disabled = elixirAtMin || gameState.heat < gameState.elixirSpeedCost;
+    els.elixirSpeedLabel.textContent = elixirAtMin
+      ? `Elixir Generation: ${formatSeconds(getEffectiveElixirTime())} · Max Speed`
+      : `Elixir Generation: ${formatSeconds(getEffectiveElixirTime())} · Upgrade needs: ${formatAmount(gameState.elixirSpeedCost)} Heat`;
+  }
+
   document.querySelectorAll('[data-line-upgrade]').forEach((btn) => {
     const res = btn.dataset.lineUpgrade;
     const cost = getWorkerLineCost(res);
+    setLeveledUpgradeButton(btn, 'More Line', gameState.lineLv[res]);
     btn.disabled = gameState.station < cost;
     document.querySelector(`[data-line-label="${res}"]`).textContent =
       `Worker cap: ${gameState.lines[res]} · Upgrade needs: ${formatAmount(cost)} Station`;
   });
 
+  setLeveledUpgradeButton(els.heatEffBtn, 'Worker Efficiency', gameState.heatEfficiencyLv);
   els.heatEffBtn.disabled = gameState.fluid < gameState.heatEfficiencyCost;
   els.heatEffLabel.textContent = `Worker Contribution: ${(gameState.heatEfficiency * 100).toFixed(1)}% · Upgrade needs: ${formatAmount(gameState.heatEfficiencyCost)} Fluid`;
 
+  setLeveledUpgradeButton(els.tankEffBtn, 'Worker Efficiency', gameState.tankEfficiencyLv);
   els.tankEffBtn.disabled = gameState.fluid < gameState.tankEfficiencyCost;
   els.tankEffLabel.textContent = `Worker Contribution: ${(gameState.tankEfficiency * 100).toFixed(1)}% · Upgrade needs: ${formatAmount(gameState.tankEfficiencyCost)} Fluid`;
 
+  setLeveledUpgradeButton(els.stationEffBtn, 'Worker Efficiency', gameState.stationEfficiencyLv);
   els.stationEffBtn.disabled = gameState.fluid < gameState.stationEfficiencyCost;
   els.stationEffLabel.textContent = `Worker Contribution: ${(gameState.stationEfficiency * 100).toFixed(1)}% · Upgrade needs: ${formatAmount(gameState.stationEfficiencyCost)} Fluid`;
 
@@ -1033,6 +1243,7 @@ export function initMachine() {
   els.stationBtn.addEventListener('click', triggerStationGenerate);
   els.fluidBtn.addEventListener('click', triggerFluidGenerate);
   els.energyBtn.addEventListener('click', triggerEnergyGenerate);
+  if (els.elixirBtn) els.elixirBtn.addEventListener('click', triggerElixirGenerate);
 
   els.heatSpeedBtn.addEventListener('click', buyHeatSpeed);
   els.heatCapBtn.addEventListener('click', buyHeatCapacity);
@@ -1040,6 +1251,7 @@ export function initMachine() {
   els.tankCapBtn.addEventListener('click', buyTankCapacity);
   els.stationSpeedBtn.addEventListener('click', buyStationSpeed);
   els.energySpeedBtn.addEventListener('click', buyEnergySpeed);
+  if (els.elixirSpeedBtn) els.elixirSpeedBtn.addEventListener('click', buyElixirSpeed);
 
   els.heatEffBtn.addEventListener('click', () => buyEfficiency('heat'));
   els.tankEffBtn.addEventListener('click', () => buyEfficiency('tank'));
