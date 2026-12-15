@@ -2208,6 +2208,12 @@ button:disabled {
   border-radius: var(--radius-lg);
 }
 
+.chronicle-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
 .chronicle-day-header {
   padding: 14px 20px 8px;
   font-family: var(--font-display);
