@@ -14,7 +14,7 @@ const RESEARCH_PROJECTS = [
   {
     id: 'worker-training',
     title: 'Worker Training',
-    desc: 'Open the Armory barracks to induct workers and automate production lines.',
+    desc: 'Open the Armory barracks to train workers and automate production',
     unlockKey: 'armory',
     actionLabel: 'Unlock Armory',
     cost: { heat: 10 },
@@ -79,6 +79,24 @@ const completedSectionEl = document.getElementById('research-completed-section')
 const completedListEl = document.getElementById('research-completed-list');
 
 let lastStructureKey = '';
+let pendingCompletionId = null;
+let completionAnimationTimer = null;
+let pendingUnlockId = null;
+let unlockLoadingTimer = null;
+
+const RESEARCH_COMPLETION_ANIMATION_MS = 700;
+const RESEARCH_UNLOCK_LOADING_MS = 2500;
+
+function finishResearchCompletion(projectId) {
+  if (pendingCompletionId !== projectId) return;
+
+  pendingCompletionId = null;
+  if (completionAnimationTimer !== null) {
+    clearTimeout(completionAnimationTimer);
+    completionAnimationTimer = null;
+  }
+  syncResearchUI();
+}
 
 function canAffordResearch(cost) {
   for (const [key, amount] of Object.entries(cost)) {
@@ -101,8 +119,31 @@ function formatResearchCost(cost) {
 }
 
 function purchaseResearch(project) {
+  if (pendingCompletionId || pendingUnlockId) return;
   if (gameState.unlocks[project.unlockKey]) return;
   if (!canAffordResearch(project.cost)) return;
+
+  pendingUnlockId = project.id;
+  syncResearchUI();
+  unlockLoadingTimer = window.setTimeout(() => {
+    pendingUnlockId = null;
+    unlockLoadingTimer = null;
+    completeResearchPurchase(project);
+  }, RESEARCH_UNLOCK_LOADING_MS);
+}
+
+function completeResearchPurchase(project) {
+  if (gameState.unlocks[project.unlockKey] || !canAffordResearch(project.cost)) {
+    syncResearchUI();
+    return;
+  }
+
+  const card = activeListEl
+    ?.querySelector(`[data-research-btn="${project.id}"]`)
+    ?.closest('.research-card');
+  if (card && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    pendingCompletionId = project.id;
+  }
 
   for (const [key, amount] of Object.entries(project.cost)) {
     if (key in gameState.rare) {
@@ -149,6 +190,59 @@ export function syncResearchUI() {
   const completed = RESEARCH_PROJECTS.filter((p) => gameState.unlocks[p.unlockKey]);
 
   const structureKey = `${available.map((p) => p.id).join(',')}|${completed.map((p) => p.id).join(',')}`;
+
+  if (pendingUnlockId) {
+    const button = activeListEl.querySelector(`[data-research-btn="${pendingUnlockId}"]`);
+    if (button) {
+      activeListEl.querySelectorAll('button[data-research-btn]').forEach((item) => {
+        item.disabled = true;
+      });
+      const project = RESEARCH_PROJECTS.find((item) => item.id === pendingUnlockId);
+      button.classList.add('research-button--loading');
+      button.textContent = 'Unlocking...';
+      button.setAttribute('aria-label', `Unlocking ${project?.title || 'research'}`);
+      button.setAttribute('aria-busy', 'true');
+      return;
+    }
+
+    pendingUnlockId = null;
+    if (unlockLoadingTimer !== null) {
+      clearTimeout(unlockLoadingTimer);
+      unlockLoadingTimer = null;
+    }
+  }
+
+  if (pendingCompletionId) {
+    const completingId = pendingCompletionId;
+    const card = activeListEl
+      .querySelector(`[data-research-btn="${completingId}"]`)
+      ?.closest('.research-card');
+    if (card) {
+      if (!card.classList.contains('research-card--completing')) {
+        activeListEl.querySelectorAll('button[data-research-btn]').forEach((button) => {
+          button.disabled = true;
+        });
+        card.style.setProperty('--research-card-height', `${card.getBoundingClientRect().height}px`);
+        card.addEventListener(
+          'animationend',
+          (event) => {
+            if (event.target === card && event.animationName === 'research-card-complete') {
+              finishResearchCompletion(completingId);
+            }
+          },
+          { once: true }
+        );
+        card.classList.add('research-card--completing');
+        completionAnimationTimer = window.setTimeout(
+          () => finishResearchCompletion(completingId),
+          RESEARCH_COMPLETION_ANIMATION_MS + 250
+        );
+      }
+      return;
+    }
+
+    pendingCompletionId = null;
+  }
 
   if (structureKey !== lastStructureKey) {
     lastStructureKey = structureKey;
@@ -205,6 +299,12 @@ export function syncResearchUI() {
     for (const project of available) {
       const btn = activeListEl.querySelector(`[data-research-btn="${project.id}"]`);
       if (btn) {
+        if (btn.classList.contains('research-button--loading')) {
+          btn.classList.remove('research-button--loading');
+          btn.removeAttribute('aria-busy');
+          btn.textContent = formatResearchCost(project.cost);
+          btn.setAttribute('aria-label', `${project.actionLabel}: ${formatResearchCost(project.cost)}`);
+        }
         btn.disabled = !canAffordResearch(project.cost);
       }
     }
@@ -212,6 +312,16 @@ export function syncResearchUI() {
 }
 
 export function resetResearchRuntime() {
+  pendingUnlockId = null;
+  if (unlockLoadingTimer !== null) {
+    clearTimeout(unlockLoadingTimer);
+    unlockLoadingTimer = null;
+  }
+  pendingCompletionId = null;
+  if (completionAnimationTimer !== null) {
+    clearTimeout(completionAnimationTimer);
+    completionAnimationTimer = null;
+  }
   lastStructureKey = '';
   syncResearchUI();
 }
