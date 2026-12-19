@@ -1,9 +1,10 @@
-import { gameState, saveState, resetState } from './state.js';
+import { gameState, saveState, flushSave, resetState } from './state.js';
 import {
   initChronicle,
   dismissDialog,
   isDialogOpen,
   markChronicleRead,
+  clearChronicleHighlights,
   renderChronicleLog,
   resetChronicleRuntime
 } from './chronicle.js';
@@ -36,6 +37,10 @@ const resetCancelBtn = document.getElementById('reset-cancel-btn');
 const resetConfirmBtn = document.getElementById('reset-confirm-btn');
 const themeToggleBtn = document.getElementById('theme-toggle-btn');
 const saveIndicator = document.getElementById('save-indicator');
+const saveAndExitBtn = document.getElementById('save-and-exit-btn');
+const saveExitConfirmBackdrop = document.getElementById('save-exit-confirm-backdrop');
+const saveExitCancelBtn = document.getElementById('save-exit-cancel-btn');
+const saveExitConfirmBtn = document.getElementById('save-exit-confirm-btn');
 let saveIndicatorTimer = null;
 
 function applyTheme() {
@@ -80,6 +85,9 @@ document.addEventListener('gameSaved', () => {
 });
 
 function setBottomTab(targetId) {
+  if (gameState.activeBottomTab === 'chronicle-view' && targetId !== 'chronicle-view') {
+    clearChronicleHighlights();
+  }
   gameState.activeBottomTab = targetId;
   saveState();
 
@@ -168,6 +176,21 @@ function isResetDialogOpen() {
   return Boolean(resetConfirmBackdrop && !resetConfirmBackdrop.classList.contains('hidden'));
 }
 
+function isSaveExitDialogOpen() {
+  return Boolean(saveExitConfirmBackdrop && !saveExitConfirmBackdrop.classList.contains('hidden'));
+}
+
+function openSaveExitDialog() {
+  if (!saveExitConfirmBackdrop) return;
+  saveExitConfirmBackdrop.classList.remove('hidden');
+  if (saveExitCancelBtn) saveExitCancelBtn.focus();
+}
+
+function closeSaveExitDialog() {
+  if (!saveExitConfirmBackdrop) return;
+  saveExitConfirmBackdrop.classList.add('hidden');
+}
+
 function openResetDialog() {
   if (!resetConfirmBackdrop) return;
   resetConfirmBackdrop.classList.remove('hidden');
@@ -212,8 +235,48 @@ function setupRestartControl() {
   }
 }
 
+function saveAndExitToHome() {
+  flushSave();
+  window.close();
+
+  // window.close() is ignored for tabs not opened by script in many browsers.
+  window.setTimeout(() => {
+    window.location.replace('about:blank');
+  }, 100);
+}
+
+function setupSaveAndExitControl() {
+  if (saveAndExitBtn) {
+    saveAndExitBtn.addEventListener('click', openSaveExitDialog);
+  }
+  if (saveExitCancelBtn) {
+    saveExitCancelBtn.addEventListener('click', closeSaveExitDialog);
+  }
+  if (saveExitConfirmBtn) {
+    saveExitConfirmBtn.addEventListener('click', () => {
+      closeSaveExitDialog();
+      saveAndExitToHome();
+    });
+  }
+  if (saveExitConfirmBackdrop) {
+    saveExitConfirmBackdrop.addEventListener('click', (event) => {
+      if (event.target === saveExitConfirmBackdrop) {
+        closeSaveExitDialog();
+      }
+    });
+  }
+}
+
 function setupKeyboardShortcuts() {
   document.addEventListener('keydown', (event) => {
+    if (isSaveExitDialogOpen()) {
+      if (event.code === 'Escape') {
+        event.preventDefault();
+        closeSaveExitDialog();
+      }
+      return;
+    }
+
     if (isResetDialogOpen()) {
       if (event.code === 'Escape') {
         event.preventDefault();
@@ -258,4 +321,5 @@ initResearch();
 initAdventure();
 setupNavigation();
 setupRestartControl();
+setupSaveAndExitControl();
 setupKeyboardShortcuts();

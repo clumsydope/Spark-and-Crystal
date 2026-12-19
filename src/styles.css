@@ -47,6 +47,8 @@
   --dialog-shadow: 0 -14px 42px rgba(0, 0, 0, 0.55);
   --card-shadow: none;
   --chronicle-flash-bg: rgba(229, 169, 60, 0.34);
+  --chronicle-important: #f05a43;
+  --chronicle-new: #f6c453;
 
   --font-display: 'Archivo', system-ui, -apple-system, sans-serif;
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -94,13 +96,8 @@ html[data-theme="light"] {
   --btn-primary-text: #141412;
   --btn-primary-border: #141412;
 
-  /* Light-mode pastel surface fills keep dark ink labels legible at 0%-100% */
-  --bar-fill-heat: #f4b6b6;
-  --bar-fill-tank: #bfd4fa;
-  --bar-fill-station: #d9cafc;
-  --bar-fill-fluid: #a9e5dc;
-  --bar-fill-energy: #fae08e;
-  --bar-fill-elixir: #fbcfe8;
+  --chronicle-important: #b42318;
+  --chronicle-new: #8c5200;
   --bar-fill-worker: #b4e8c4;
   --hp-player-fill: #b4e8c4;
   --hp-enemy-fill: #f4b6b6;
@@ -1133,6 +1130,67 @@ button:disabled {
   gap: 14px;
 }
 
+.research-card--completing {
+  box-sizing: border-box;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform-origin: left center;
+  animation: research-card-complete 700ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+.research-button--loading {
+  cursor: wait;
+}
+
+.btn-primary.research-button--loading:disabled {
+  opacity: 0.85;
+  cursor: wait;
+}
+
+.research-button--loading::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  margin-left: 8px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  vertical-align: middle;
+  animation: research-unlock-spin 700ms linear infinite;
+}
+
+@keyframes research-unlock-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes research-card-complete {
+  0% {
+    max-height: var(--research-card-height);
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+
+  38% {
+    max-height: 0;
+    padding-block: 0;
+    border-block-width: 0;
+    opacity: 0.9;
+    transform: translateX(-8vw) scale(0.82);
+  }
+
+  100% {
+    max-height: 0;
+    padding-block: 0;
+    border-block-width: 0;
+    opacity: 0;
+    transform: translateX(calc(-100vw - 100%)) scale(0.18);
+  }
+}
+
 .research-card-body {
   display: flex;
   flex-direction: column;
@@ -2150,6 +2208,12 @@ button:disabled {
   border-radius: var(--radius-lg);
 }
 
+.chronicle-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
 .chronicle-day-header {
   padding: 14px 20px 8px;
   font-family: var(--font-display);
@@ -2208,8 +2272,12 @@ button:disabled {
 }
 
 .chronicle-entry.important .chronicle-text {
-  color: var(--accent-rare-text);
+  color: var(--chronicle-important);
   font-weight: 500;
+}
+
+.chronicle-entry.highlighted:not(.important) .chronicle-text {
+  color: var(--chronicle-new);
 }
 
 /* ================================

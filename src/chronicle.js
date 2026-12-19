@@ -64,6 +64,20 @@ export function markChronicleRead() {
   updateChronicleTabBadge();
 }
 
+export function clearChronicleHighlights() {
+  let changed = false;
+  for (const entry of gameState.chronicleEntries) {
+    if (entry.highlighted) {
+      entry.highlighted = false;
+      changed = true;
+    }
+  }
+  if (!changed) return;
+
+  saveState();
+  renderChronicleLog();
+}
+
 export function getCurrentChapterName() {
   if ((gameState.clearedZones?.['shattered-reactor'] || 0) >= 1) return 'The Core';
   if ((gameState.clearedZones?.['ash-corridors'] || 0) >= 3 || gameState.unlocks.elixir) return 'Deep Ruins';
@@ -118,7 +132,7 @@ export function renderChronicleLog() {
     const li = document.createElement('li');
     li.className = `chronicle-entry${
       isSameChapter ? ' same-chapter' : isNewDay ? ' chapter-start' : ' new-chapter'
-    }${entry.type === 'important' ? ' important' : ''}`;
+    }${entry.type === 'important' ? ' important' : ''}${entry.highlighted ? ' highlighted' : ''}`;
 
     const chapterEl = document.createElement('span');
     chapterEl.className = 'chronicle-chapter';
@@ -151,6 +165,7 @@ export function logChronicle(text, type = 'normal') {
     playtimeMs: getPlaytimeMs(),
     chapter: getCurrentChapterName(),
     type: messageType,
+    highlighted: true,
     text
   });
 
