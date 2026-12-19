@@ -4,6 +4,7 @@ import {
   dismissDialog,
   isDialogOpen,
   markChronicleRead,
+  clearChronicleHighlights,
   renderChronicleLog,
   resetChronicleRuntime
 } from './chronicle.js';
@@ -80,6 +81,9 @@ document.addEventListener('gameSaved', () => {
 });
 
 function setBottomTab(targetId) {
+  if (gameState.activeBottomTab === 'chronicle-view' && targetId !== 'chronicle-view') {
+    clearChronicleHighlights();
+  }
   gameState.activeBottomTab = targetId;
   saveState();
 

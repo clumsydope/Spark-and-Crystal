@@ -107,7 +107,7 @@ export function createInitialState() {
     totalWorkers: 0,
     idleWorkers: 0,
     workerCapacity: 10,
-    workerTrainTime: 25000,
+    workerTrainTime: 60000,
     workers: {
       heat: 0,
       tank: 0,
